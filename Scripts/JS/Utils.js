@@ -324,17 +324,49 @@ export function GetEnumValueFromLoweredName(enumObject, identifierName) {
     }
     return null;
 }
-const whitespaceCharacters = "\t \n";
-export function RemoveTrailingWhitespace(originalStr) {
+const whitespaceCharacters = "\t \n\r";
+function RemoveSurroundingWhitespaceByType(originalStr, removeLeading) {
     let modifiedStr = originalStr;
-    for (let i = 0; i < originalStr.length; i++) {
+    let hasFoundNonWhitespace = false;
+    let startIndex = removeLeading ? 0 : originalStr.length - 1, stepSize = removeLeading ? 1 : -1;
+    for (let i = startIndex;; i += stepSize) {
+        let isIndexOutOfBounds = i < 0 || i >= originalStr.length;
+        if (isIndexOutOfBounds)
+            break;
         let ch = originalStr[i];
         let isCurrentWhitespace = whitespaceCharacters.includes(ch);
         if (isCurrentWhitespace)
             continue;
-        modifiedStr = modifiedStr.substring(i);
+        modifiedStr = removeLeading ? modifiedStr.substring(i) : modifiedStr.substring(0, i + 1);
+        hasFoundNonWhitespace = true;
         break;
     }
+    return hasFoundNonWhitespace ? modifiedStr : "";
+}
+export function RemoveSurroundingWhitespace(originalStr, onlyLeading = false) {
+    let modifiedStr = RemoveSurroundingWhitespaceByType(originalStr, true);
+    if (onlyLeading || modifiedStr === "")
+        return modifiedStr;
+    return RemoveSurroundingWhitespaceByType(modifiedStr, false);
+}
+function ReplaceSurroundingSpaceByType(originalStr, newChar, replaceLeading) {
+    let modifiedStr = "";
+    let startIndex = replaceLeading ? 0 : originalStr.length - 1, stepSize = replaceLeading ? 1 : -1;
+    for (let i = startIndex;; i += stepSize) {
+        let isIndexOutOfBounds = i < 0 || i >= originalStr.length;
+        if (isIndexOutOfBounds)
+            break;
+        let currentChar = originalStr[i], appendedChar = currentChar === ' ' ? newChar : currentChar;
+        if (replaceLeading)
+            modifiedStr += appendedChar;
+        else
+            modifiedStr = appendedChar + modifiedStr;
+    }
+    return modifiedStr;
+}
+export function ReplaceSurroundingSpace(originalStr, newChar) {
+    let modifiedStr = ReplaceSurroundingSpaceByType(originalStr, newChar, true);
+    modifiedStr = ReplaceSurroundingSpaceByType(originalStr, newChar, false);
     return modifiedStr;
 }
 export function IsLetter(ch) {
@@ -371,36 +403,6 @@ export function SetVectorPropertyPX(element, propertyStr, propertyValue) {
 }
 const degreesInPIRad = 180;
 export function DegToRad(angleDegrees) { return angleDegrees * Math.PI / degreesInPIRad; }
-function ReplaceSurroundingByType(originalStr, replacedChar, newChar, replacingLeading) {
-    if (replacedChar.length !== 1 || newChar.length !== 1)
-        return originalStr;
-    let startNumber = replacingLeading ? 0 : originalStr.length - 1;
-    let stepCounter = replacingLeading ? 1 : -1;
-    let surroundingReplacement = "";
-    let endingIndex = 0;
-    for (let i = startNumber;; i += stepCounter) {
-        let continueLooping = replacingLeading ? i < originalStr.length : i >= 0;
-        if (!continueLooping)
-            break;
-        let ch = originalStr[i];
-        let trailingContinued = ch === replacedChar;
-        if (trailingContinued) {
-            surroundingReplacement += newChar;
-            continue;
-        }
-        endingIndex = i;
-        break;
-    }
-    if (replacingLeading)
-        return surroundingReplacement + originalStr.substring(endingIndex);
-    return originalStr.substring(0, endingIndex + 1) + surroundingReplacement;
-}
-export function ReplaceSurrounding(originalStr, replacedChar, newChar) {
-    let resultStr = originalStr;
-    resultStr = ReplaceSurroundingByType(resultStr, replacedChar, newChar, true);
-    resultStr = ReplaceSurroundingByType(resultStr, replacedChar, newChar, false);
-    return resultStr;
-}
 export function GetFirstChildTag(parentElement, tagName) {
     for (let childElement of parentElement.children) {
         let isMatchingTag = childElement.tagName === tagName;

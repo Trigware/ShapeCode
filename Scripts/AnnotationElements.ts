@@ -4,6 +4,7 @@ import * as Flowgorithm from "./ProgramRepresentation.js"
 import * as BaseNode from "./ProgramNode.js"
 import * as Utils from "./Utils.js"
 import * as ShapeInteract from "./ShapeIntersect.js"
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js"
 
 type OptionalDiv = HTMLDivElement | null;
 
@@ -15,10 +16,10 @@ export class Breakpoint extends BaseNode.ProgramNode {
     private expressionLabel: OptionalDiv = null;
 
     public override BeforeArrowHasEnding(): boolean { return false; }
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.Breakpoint; }
+    public override GetType(): ShapeType { return ShapeType.Breakpoint; }
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
-        let shapeContent: ShapeRenderer.ShapeContent = Flowgorithm.GetEmptyContent();
+    public override GetContent(): ShapeContent {
+        let shapeContent: ShapeContent = Flowgorithm.GetEmptyContent();
         shapeContent.isIncomplete = this.conditionalExpression.IsEmpty() && this.isConditional;
         return shapeContent;
     }
@@ -64,8 +65,8 @@ export class Breakpoint extends BaseNode.ProgramNode {
         let entireShapeHeight: number = octagonShapeSize.y + breakpointVericalPadding;
         resultCache.leftPortion.y = resultCache.rightPortion.y = entireShapeHeight;
 
-        let labelContents: ShapeRenderer.ShapeContent = new ShapeRenderer.ShapeContent(
-            this.GetLabelContents(), ShapeRenderer.TextType.Bolded
+        let labelContents: ShapeContent = new ShapeContent(
+            this.GetLabelContents(), TextType.Bolded
         );
         let contentsSize: Utils.Vec2 = ShapeRenderer.MeasureTextSize(labelContents);
         let contentsXOffset: number = octagonShapeSize.x * labelXOffset;
@@ -97,11 +98,11 @@ export class InlineComment extends BaseNode.ProgramNode {
     private connectingDots: OptionalDiv = null; 
 
     public override BeforeArrowHasEnding(): boolean { return false; }
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.Comment; }
+    public override GetType(): ShapeType { return ShapeType.Comment; }
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
+    public override GetContent(): ShapeContent {
         let actualText: string = this.commentContent.length === 0 ? "Comment" : this.commentContent;
-        let shapeContent: ShapeRenderer.ShapeContent = new ShapeRenderer.ShapeContent(actualText, ShapeRenderer.TextType.Italic);
+        let shapeContent: ShapeContent = new ShapeContent(actualText, TextType.Italic);
         return shapeContent;
     }
 
@@ -112,7 +113,7 @@ export class InlineComment extends BaseNode.ProgramNode {
         let connectingDotsPos: Utils.Vec2 = position.Plus(totalXOffset, 0);
         ShapeRenderer.SetShapePosition(this.connectingDots, connectingDotsPos);
 
-        let shapeContent: ShapeRenderer.ShapeContent = this.GetContent();
+        let shapeContent: ShapeContent = this.GetContent();
         let connectingDotsWidth: number = this.GetConnectingDotsWidth();
 
         let commentShapeSize: Utils.Vec2 = this.linkedShape.GetSize(shapeContent, this.GetType());

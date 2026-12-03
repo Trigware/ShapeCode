@@ -1,8 +1,10 @@
 <windows>
     <edit name="Output">
         <title>Edit Output</title>
+        <shapetext>Output</shapetext>
         <summary>
-            Turns an expression into text and then prints it to the console.
+            Turns an <bold>expression</bold> into text and then prints it to the console.
+            You <italic>can</italic> have <bold>multiple lines</bold> in a single output message, if you use <italic>\n</italic> in a string.
         </summary>
         <section heading="Message">
             <expression/>
@@ -10,8 +12,10 @@
     </edit>
     <edit name="Input">
         <title>Edit Input</title>
+        <shapetext>Input</shapetext>
         <summary>
-            Prompts the user to write a message that will be stored in memory.
+            Stores <italic>and possibly converts</italic> a message into a <bold>variable</bold> or <underline>data structure</underline>.
+            When submitting to <italic>FlowPortal</italic>, an <underline>incorrect number</underline> of inputs results in an <bold>error</bold>.
         </summary>
         <section heading="Input storage">
             <multiple>
@@ -25,8 +29,10 @@
     </edit>
     <edit name="Assignment">
         <title>Edit Assignment</title>
+        <shapetext>Assign</shapetext>
         <summary>
-            Allows the program to directly store a value in memory.
+            Evaluates an <bold>expression</bold> and stores the result in a <bold>variable</bold> or <underline>data structure</underline>.
+            You <italic>may</italic> assign directly, add/subtract or act with <italic>other operators</italic> and a value.
         </summary>
         <section heading="Expression">
             <multiple>
@@ -64,8 +70,10 @@
     </edit>
     <edit name="VariableDeclaration">
         <title>Edit Declaration</title>
+        <shapetext>Declare</shapetext>
         <summary>
-            Creates a variable and associates it with a data type that can never change.
+            Creates a <bold>variable</bold> and associates it with a <italic>data type</italic> that can <underline>never</underline> change.
+            Later usage of a variable that can be <italic>valueless</italic> is <bold>not allowed</bold>.
         </summary>
         <section heading="Name(s)">
             <multiple>
@@ -81,8 +89,10 @@
     </edit>
     <edit name="Call">
         <title>Edit Call</title>
+        <shapetext>Call</shapetext>
         <summary>
-            Runs any function (labeled section of code). Functions must be followed by parethesis and their arguments must be seperated by commas.
+            Runs <bold>any function</bold> with its name and inputs. <italic>Example: func(arg1, arg2, arg3)</italic>
+            <italic>Use <lightbold>assign instead</lightbold> if you want to do something with the function's output.</italic>
         </summary>
         <section heading="Function">
             <expression/>
@@ -90,6 +100,7 @@
     </edit>
     <edit name="Conditional">
         <title>Edit Condition</title>
+        <shapetext>If</shapetext>
         <summary>
             Evaluates an expression and runs only one branch. Then if true, else if false.
         </summary>
@@ -99,6 +110,7 @@
     </edit>
     <edit name="While">
         <title>Edit While</title>
+        <shapetext>While</shapetext>
         <summary>
             The code block will repeat until the condition is false. If it is false from the beginning no instructions from the block will be run.
         </summary>
@@ -108,6 +120,7 @@
     </edit>
     <edit name="Do">
         <title>Edit Do While</title>
+        <shapetext>Do While</shapetext>
         <summary>
             The code block inside do while will run at least once, then it will stop if the condition is false.
         </summary>
@@ -117,6 +130,7 @@
     </edit>
     <edit name="For">
         <title>Edit For Loop</title>
+        <shapetext>For</shapetext>
         <summary>
             The code block inside for will repeat until the counter will reach the end of the range.
             Range start, end, step size and direction along with the counter are all configurable.
@@ -145,6 +159,7 @@
     </edit>
     <edit name="Comment">
         <title>Edit Comment</title>
+        <shapetext>Comment</shapetext>
         <summary>
             Comments are used to explain what a section of code does. They're only used for readability and they have no effect.
         </summary>
@@ -152,11 +167,20 @@
             <expression/>
         </section>
     </edit>
+    <edit name="FunctionEnd">
+        <title>Edit Return</title>
+        <shapetext>End</shapetext>
+        <summary>
+            Because it ends the function its in, it's frequently used to avoid nested ifs.
+            Optionally it may hold a return value, if the function specifies it.
+        </summary>
+    </edit>
     <edit name="FunctionSignature">
         <title>Edit Function</title>
+        <shapetext>Function</shapetext>
         <summary>
-            Functions group related code into a single block.
-            You can pass data into them using parameters and they can return a value that you may use after calling it.
+            <bold>Functions</bold> group related code into a single block that you use with parethesis.
+            They act on <italic>any number</italic> of <bold>parameters</bold>, but return <underline>up to</underline> 1 output.
         </summary>
     </edit>
 </windows>

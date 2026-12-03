@@ -3,9 +3,10 @@ import * as ShapeRenderer from "./ShapeRenderer.js"
 import * as Utils from "./Utils.js"
 import * as Flowgorithm from "./ProgramRepresentation.js"
 import * as ShapeIntersect from "./ShapeIntersect.js"
+import { ShapeType, ShapeContent } from "./RendererSharedTypes.js"
 
 type ProgramNodeOpt = ProgramNode | null;
-type ShapeMap = Map<ShapeRenderer.ShapeType, ShapeRenderer.RenderedShape>
+type ShapeMap = Map<ShapeType, ShapeRenderer.RenderedShape>
 
 export type SidesWidths = [number, number];
 
@@ -83,8 +84,8 @@ export class ProgramNode {
     }
 
     public Clear() { this.subNodes = []; if (this.linkedShape !== null) this.linkedShape.Delete(); }
-    public GetContent(): ShapeRenderer.ShapeContent { return Flowgorithm.GetEmptyContent(); }
-    public GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.Unknown; }
+    public GetContent(): ShapeContent { return Flowgorithm.GetEmptyContent(); }
+    public GetType(): ShapeType { return ShapeType.Unknown; }
     public GetAllShapeMap(): ShapeMap {
         return new Map([[this.GetType(), this.linkedShape]]);
     }

@@ -4,13 +4,14 @@ import * as Flowgorithm from "./ProgramRepresentation.js";
 import * as BaseNode from "./ProgramNode.js";
 import * as Utils from "./Utils.js";
 import * as ShapeInteract from "./ShapeIntersect.js";
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js";
 const octagonShadowYOffset = 5, breakpointVericalPadding = 30, labelXOffset = 0.3;
 export class Breakpoint extends BaseNode.ProgramNode {
     isConditional = false;
     conditionalExpression = new Expression();
     expressionLabel = null;
     BeforeArrowHasEnding() { return false; }
-    GetType() { return ShapeRenderer.ShapeType.Breakpoint; }
+    GetType() { return ShapeType.Breakpoint; }
     GetContent() {
         let shapeContent = Flowgorithm.GetEmptyContent();
         shapeContent.isIncomplete = this.conditionalExpression.IsEmpty() && this.isConditional;
@@ -48,7 +49,7 @@ export class Breakpoint extends BaseNode.ProgramNode {
         let octagonShapeSize = this.GetOctagonShapeSize();
         let entireShapeHeight = octagonShapeSize.y + breakpointVericalPadding;
         resultCache.leftPortion.y = resultCache.rightPortion.y = entireShapeHeight;
-        let labelContents = new ShapeRenderer.ShapeContent(this.GetLabelContents(), ShapeRenderer.TextType.Bolded);
+        let labelContents = new ShapeContent(this.GetLabelContents(), TextType.Bolded);
         let contentsSize = ShapeRenderer.MeasureTextSize(labelContents);
         let contentsXOffset = octagonShapeSize.x * labelXOffset;
         resultCache.leftPortion.x = resultCache.rightPortion.x = octagonShapeSize.x / 2;
@@ -71,10 +72,10 @@ export class InlineComment extends BaseNode.ProgramNode {
     commentContent = "";
     connectingDots = null;
     BeforeArrowHasEnding() { return false; }
-    GetType() { return ShapeRenderer.ShapeType.Comment; }
+    GetType() { return ShapeType.Comment; }
     GetContent() {
         let actualText = this.commentContent.length === 0 ? "Comment" : this.commentContent;
-        let shapeContent = new ShapeRenderer.ShapeContent(actualText, ShapeRenderer.TextType.Italic);
+        let shapeContent = new ShapeContent(actualText, TextType.Italic);
         return shapeContent;
     }
     Render(position) {

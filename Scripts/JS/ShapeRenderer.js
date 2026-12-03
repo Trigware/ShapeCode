@@ -1,28 +1,12 @@
 import * as Utils from "./Utils.js";
 import { OpenEditDialog } from "./WindowManager.js";
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js";
 export let currentPlane;
 let measuringCanvas = document.createElement("canvas");
 let measuringContext = measuringCanvas.getContext("2d");
 let bodyElement = document.getElementById("DocumentBody");
 let headerSection = document.getElementById("HeaderSection");
 export function SetPlane(plane) { currentPlane = plane; }
-export var ShapeType;
-(function (ShapeType) {
-    ShapeType[ShapeType["Unknown"] = -1] = "Unknown";
-    ShapeType[ShapeType["FunctionSignature"] = 0] = "FunctionSignature";
-    ShapeType[ShapeType["FunctionEnd"] = 1] = "FunctionEnd";
-    ShapeType[ShapeType["Call"] = 2] = "Call";
-    ShapeType[ShapeType["VariableDeclaration"] = 3] = "VariableDeclaration";
-    ShapeType[ShapeType["Assignment"] = 4] = "Assignment";
-    ShapeType[ShapeType["Input"] = 5] = "Input";
-    ShapeType[ShapeType["Output"] = 6] = "Output";
-    ShapeType[ShapeType["Conditional"] = 7] = "Conditional";
-    ShapeType[ShapeType["While"] = 8] = "While";
-    ShapeType[ShapeType["For"] = 9] = "For";
-    ShapeType[ShapeType["Do"] = 10] = "Do";
-    ShapeType[ShapeType["Breakpoint"] = 11] = "Breakpoint";
-    ShapeType[ShapeType["Comment"] = 12] = "Comment";
-})(ShapeType || (ShapeType = {}));
 export var ShapeDisplayType;
 (function (ShapeDisplayType) {
     ShapeDisplayType[ShapeDisplayType["Unknown"] = -1] = "Unknown";
@@ -111,128 +95,6 @@ export function SetShapePosition(currentShape, shapePosition) {
     Utils.SetProperty(currentShape, "--shape-x", shapePosition.x.toString() + "px");
     Utils.SetProperty(currentShape, "--shape-y", shapePosition.y.toString() + "px");
 }
-const nonBreakingSpace = '\u00A0';
-export var TextType;
-(function (TextType) {
-    TextType[TextType["Bolded"] = 0] = "Bolded";
-    TextType[TextType["Italic"] = 1] = "Italic";
-    TextType[TextType["Underline"] = 2] = "Underline";
-})(TextType || (TextType = {}));
-const textStylingMap = new Map([
-    [TextType.Bolded, "bold"], [TextType.Italic, "italic"]
-]);
-export class TextSegment {
-    segmentContent = "";
-    appliedTypes = [];
-    constructor(content, type = []) {
-        this.segmentContent = content;
-        if (!Array.isArray(type)) {
-            this.appliedTypes = [type];
-            return;
-        }
-        this.appliedTypes = type;
-    }
-    Equals(otherSegment) {
-        let contentMatches = this.segmentContent === otherSegment.segmentContent;
-        let stylingCountMatches = this.appliedTypes.length === otherSegment.appliedTypes.length;
-        if (!contentMatches || !stylingCountMatches)
-            return false;
-        let stylingCount = this.appliedTypes.length;
-        for (let i = 0; i < stylingCount; i++) {
-            let firstStyle = this.appliedTypes[i], otherStyle = otherSegment.appliedTypes[i];
-            if (firstStyle !== otherStyle)
-                return false;
-        }
-        return true;
-    }
-}
-class TextStylingElement {
-    textType = "span";
-    elementClass = "";
-    constructor(type = "span", cssClass = "") {
-        this.textType = type;
-        this.elementClass = cssClass;
-    }
-}
-function GetElementInfoByTextType(appliedTypes) {
-    if (appliedTypes.length === 0)
-        return [new TextStylingElement("span")];
-    let stylingElementsArr = [];
-    for (let i = 0; i < appliedTypes.length; i++) {
-        let currentTextType = appliedTypes[i];
-        let currentStylingElement = new TextStylingElement("span");
-        switch (currentTextType) {
-            case TextType.Bolded:
-                currentStylingElement = new TextStylingElement("strong");
-                break;
-            case TextType.Italic:
-                currentStylingElement = new TextStylingElement("em");
-                break;
-            case TextType.Underline:
-                currentStylingElement = new TextStylingElement("span", "ContentUnderlined");
-                break;
-        }
-        stylingElementsArr.push(currentStylingElement);
-    }
-    return stylingElementsArr;
-}
-export class ShapeContent {
-    segments = [];
-    isIncomplete = false;
-    constructor(segmentContent = "", textTypes = []) {
-        this.Append(segmentContent, textTypes);
-    }
-    Append(segmentContent, textTypes = []) {
-        if (segmentContent.length === 0)
-            return;
-        let appendedSegment = new TextSegment(segmentContent, textTypes);
-        this.segments.push(appendedSegment);
-    }
-    AppendContent(appendedContent) {
-        for (let currentSegment of appendedContent.segments) {
-            this.segments.push(currentSegment);
-        }
-    }
-    Equals(comparedContent) {
-        if (comparedContent === null)
-            return false;
-        let segmentCountMatches = this.segments.length === comparedContent.segments.length;
-        if (!segmentCountMatches)
-            return false;
-        let segmentCount = this.segments.length;
-        for (let i = 0; i < segmentCount; i++) {
-            let firstSegment = this.segments[i], otherSegment = comparedContent.segments[i];
-            if (!firstSegment.Equals(otherSegment))
-                return false;
-        }
-        return true;
-    }
-    ToString() {
-        let result = "";
-        for (let currentSegment of this.segments)
-            result += currentSegment.segmentContent;
-        return result;
-    }
-    SetContent(contentParent) {
-        for (let currentTextSegment of this.segments) {
-            let usedSegmentContent = Utils.ReplaceSurrounding(currentTextSegment.segmentContent, ' ', nonBreakingSpace);
-            let isSegmentEmpty = usedSegmentContent.length === 0;
-            if (isSegmentEmpty)
-                continue;
-            let stylingElementsArr = GetElementInfoByTextType(currentTextSegment.appliedTypes);
-            let stylingElementsCount = stylingElementsArr.length;
-            let latestStylingParent = contentParent;
-            for (let i = 0; i < stylingElementsArr.length; i++) {
-                let currentStylingInfo = stylingElementsArr[i];
-                let isLastStylingElement = i === stylingElementsCount - 1;
-                let currentStylingElemnt = Utils.CreateElement(currentStylingInfo.textType, currentStylingInfo.elementClass, latestStylingParent);
-                if (isLastStylingElement)
-                    currentStylingElemnt.textContent = usedSegmentContent;
-                latestStylingParent = currentStylingElemnt;
-            }
-        }
-    }
-}
 export function GetColorInfo(shapeType) {
     let shapeDisplayInfo = shapeDisplayArr.get(shapeType);
     if (shapeDisplayInfo === undefined)
@@ -253,13 +115,13 @@ export function SetShadowOffsets() {
         divWithCurrentClass.remove();
     }
 }
-function ConstructShape(shapeType, position, shapeContent, offsetShape, isShadow) {
+function ConstructShape(shapeType, position, shapeContent, offsetShape, isShadow, shapeParent) {
     let shapeDisplayInfo = shapeDisplayArr.get(shapeType);
     let shapeColorInfo = shapeColorsArr.get(shapeDisplayInfo.colorType);
     if (shapeContent.isIncomplete)
         shapeColorInfo = incompleteShapeColors;
     let shapeClass = displayTypeToClassMap.get(shapeDisplayInfo.displayType);
-    let constructedShape = Utils.CreateElement("div", shapeClass, currentPlane);
+    let constructedShape = Utils.CreateElement("div", shapeClass, shapeParent);
     let usedShapeColor = isShadow ? shapeColorInfo.shadowColor : shapeColorInfo.shapeColor;
     constructedShape.style.backgroundColor = usedShapeColor;
     let usedFontColor = isShadow ? shapeColorInfo.shadowColor : shapeColorInfo.fontColor;
@@ -287,11 +149,11 @@ export function UpdateShapeProperties(currentShape) {
     let widthSizeIncrease = shapeWidth / defaultWidth;
     Utils.SetProperty(currentShape, "--width-size-increase", widthSizeIncrease.toString());
 }
-export function AddShape(shapeType, position, shapeContent, offsetShape = true, renderShadow = true) {
+export function AddShape(shapeType, position, shapeContent, offsetShape = true, renderShadow = true, shapeParent = currentPlane) {
     let renderedShape = new RenderedShape(shapeContent, shapeType);
-    renderedShape.mainShape = ConstructShape(shapeType, position, shapeContent, offsetShape, false);
+    renderedShape.mainShape = ConstructShape(shapeType, position, shapeContent, offsetShape, false, shapeParent);
     if (renderShadow)
-        renderedShape.shadowShape = ConstructShape(shapeType, position, shapeContent, offsetShape, true);
+        renderedShape.shadowShape = ConstructShape(shapeType, position, shapeContent, offsetShape, true, shapeParent);
     let shapeHeight = Utils.GetPropertyPX(renderedShape.mainShape, "height");
     renderedShape.renderPosition = position.Copy();
     if (offsetShape)
@@ -476,6 +338,9 @@ export function MeasureTextSize(shapeContent) {
     }
     return shapeSize;
 }
+const textStylingMap = new Map([
+    [TextType.Bolded, "bold"], [TextType.Italic, "italic"]
+]);
 function GetFontValue(currentSegment) {
     let fontStylesStr = "";
     let pageFontFamily = Utils.GetProperty(bodyElement, "font-family");

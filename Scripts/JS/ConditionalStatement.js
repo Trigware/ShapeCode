@@ -4,6 +4,7 @@ import * as Utils from "./Utils.js";
 import * as ShapeRenderer from "./ShapeRenderer.js";
 import { ArrowPath } from "./ArrowRendering.js";
 import * as BaseNode from "./ProgramNode.js";
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js";
 export class ConditionalStatement extends BaseNode.ProgramNode {
     conditional = new Expression();
     thenNode = new BaseNode.ProgramNode(this, BaseNode.AssociatedDirection.Right);
@@ -28,12 +29,12 @@ export class ConditionalStatement extends BaseNode.ProgramNode {
     GetContent() {
         let regularSectionStr = "If";
         regularSectionStr += ' ';
-        let resultContent = new ShapeRenderer.ShapeContent(regularSectionStr);
+        let resultContent = new ShapeContent(regularSectionStr);
         resultContent.isIncomplete = this.conditional.IsEmpty();
-        resultContent.Append(this.conditional.expressionAsStr, ShapeRenderer.TextType.Bolded);
+        resultContent.Append(this.conditional.expressionAsStr, TextType.Bolded);
         return resultContent;
     }
-    GetType() { return ShapeRenderer.ShapeType.Conditional; }
+    GetType() { return ShapeType.Conditional; }
     GetSubnodeList() { return [this.thenNode, this.elseNode]; }
     CalculateSizeCache() {
         let sizeCache = super.CalculateSizeCache();

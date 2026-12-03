@@ -28,7 +28,7 @@ export function ParseDeclarationList(declaredVariablesStr) {
     return resultNames;
 }
 function AddIdentifierToList(identifierList, identifierName) {
-    identifierName = Utils.RemoveTrailingWhitespace(identifierName);
+    identifierName = Utils.RemoveSurroundingWhitespace(identifierName);
     let identifierValidity = GetIdentifierValidity(identifierName);
     if (identifierValidity !== IdentifierError.None)
         return identifierValidity;

@@ -1,5 +1,9 @@
 :root {
     --window-outline-color: #808080;
+    --window-background-color: #f2f2f2;
+    --section-branch-color: #606060;
+    --section-header-default-color: #505050;
+
     --window-header-height: 25px;
     --window-header-border-size: 2px;
     --window-title-font-size: 0.85;
@@ -12,6 +16,16 @@
     --window-button-size: 15px;
     --button-transition-duration: 0.2s;
     --button-max-width-multiplier: 1.7;
+
+    --window-body-padding: 5px;
+    --default-branch-length: 18px;
+    --default-section-height: 12px;
+    --section-branch-thickness: 3px;
+    --dropdown-default-size: 18px;
+    --dropdown-offset-portion: 0.185;
+    --default-virtual-window-font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    --summary-paragraph-left-padding: 10px;
+    --default-summary-line-height: 15px;
 }
 
 .AbsolutePlane {
@@ -47,12 +61,13 @@
 .VirtualWindow {
     --size-x: 550px; --size-y: 350px;
 
-    background-color: #f2f2f2;
+    background-color: var(--window-background-color);
     border-radius: var(--window-border-radius);
     outline: 2px solid var(--window-outline-color);
 
     animation: WindowShowAnimation 0.175s ease-in-out forwards;
     filter: drop-shadow(4px 4px 5px #333333);
+    font-family: var(--default-virtual-window-font-family);
 }
 
 @keyframes WindowShowAnimation {
@@ -66,7 +81,6 @@
 
     background-color: #c8c8c8;
     border-bottom: var(--window-header-border-size) solid var(--window-outline-color);
-    font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
     border-top-left-radius: var(--window-border-radius); border-top-right-radius: var(--window-border-radius);
 
     display: flex;
@@ -78,6 +92,19 @@
     display: flex;
     align-items: center;
     padding: 0 var(--window-buttons-container-padding);
+}
+
+.WindowBody {
+    height: calc(100% - var(--window-header-height) - var(--window-header-border-size));
+    width: calc(100% - var(--window-body-padding) * 2);
+
+    padding: 0 var(--window-body-padding);
+    transform: translateY(var(--window-header-border-size));
+}
+
+.WindowBody > * {
+    position: absolute;
+    transform: translateX(var(--position-x)) translateY(var(--position-y));
 }
 
 .WindowTitle span {
@@ -117,7 +144,7 @@
         width var(--button-transition-duration) ease;
 }
 
-.WindowButtons > *::before {
+.WindowButtons > *::after {
     content: ""; position: absolute; width: 100%; height: 100%;
     background-color: #808080;
 
@@ -134,12 +161,12 @@
     cursor: pointer;
 }
 
-.WindowButtons > *:hover::before {
+.WindowButtons > *:hover::after {
     background-color: var(--exit-button-shape-color);
     --icon-scale-x: calc(1.0 / var(--button-max-width-multiplier));
 }
 
-.WindowButtonExit::before {
+.WindowButtonExit::after {
     --cross-default-thickness: 12.5%;
     
     --offset-x: calc((1 - var(--icon-scale-x)) / 2 * 100%);
@@ -164,4 +191,116 @@
     );
 
     scale: 0.7;
+}
+
+.SectionBranch {
+    --section-height: var(--default-section-height);
+
+    background-color: var(--section-branch-color);
+    width: var(--section-branch-thickness); height: var(--section-height);
+
+    margin-right: var(--default-branch-length);
+    border-top-left-radius: calc(var(--section-branch-thickness) / 2);
+    border-top-right-radius: calc(var(--section-branch-thickness) / 2);
+}
+
+.SectionBranch::before {
+    content: ""; display: block;
+    background-color: var(--section-branch-color);
+
+    width: var(--default-branch-length); height: calc(var(--section-branch-thickness));
+    transform: translateY(calc(var(--section-height) - var(--section-branch-thickness)));
+    border-radius: calc(var(--section-branch-thickness) / 2);
+}
+
+.SectionHeader {
+    display: flex;
+    align-items: center;
+    transform: calc(var(--position-x) * -1) calc(var(--position-y) * -1);
+}
+
+.SectionHeader > *:not(.SectionBranch) {
+    margin: 0 2px;
+}
+
+.SectionTitle {
+    font-size: 0.85em;
+    font-style: italic;
+    font-weight: bold;
+    color: var(--section-header-default-color);
+    translate: 0 20%;
+}
+
+.SectionDropdown {
+    --is-collapsed: false;
+    --is-rotating: false;
+
+    width: var(--dropdown-default-size); height: var(--dropdown-default-size);
+    border-radius: calc(var(--dropdown-default-size) / 4);
+
+    transition: background-color 0.2s ease;
+    translate: 0 calc(var(--dropdown-default-size) * var(--dropdown-offset-portion));
+}
+
+.SectionDropdown:hover {
+    background-color: #d5d5d5;
+    cursor: pointer;
+}
+
+.SectionDropdown::after {
+    content: ""; position: absolute;
+
+    --dropdown-thickness: 10%;
+    --vertical-offset: calc((50% - var(--dropdown-thickness)) / -2);
+
+    width: var(--dropdown-default-size); height: var(--dropdown-default-size);
+    background-color: var(--section-header-default-color);
+
+    clip-path: polygon(
+        0 calc(100% - var(--dropdown-thickness) + var(--vertical-offset)),
+        var(--dropdown-thickness) calc(100% + var(--vertical-offset)),
+        50% calc(50% + var(--dropdown-thickness) + var(--vertical-offset)),
+        calc(100% - var(--dropdown-thickness)) calc(100% + var(--vertical-offset)),
+        100% calc(100% - var(--dropdown-thickness) + var(--vertical-offset)),
+        50% calc(50% - var(--dropdown-thickness) + var(--vertical-offset))
+    );
+
+    scale: 0.8;
+}
+
+.SectionContents {
+    --x-offset: 0; --y-offset: 0;
+
+    position: relative;
+    width: 0; height: 0; translate: var(--x-offset) var(--y-offset);
+}
+
+.SectionContents > * {
+    --shape-scale: 0.8;
+    --content-pos-x: 0px; --content-pos-y: 0px;
+
+    position: absolute;
+    translate:
+        calc((var(--content-pos-x) + var(--additional-offset-x, 0px)) * var(--shape-scale))
+        calc((var(--content-pos-y) + var(--additional-offset-y, 0px)) * var(--shape-scale));
+    
+    z-index: var(--website-header-layer);
+}
+
+.SectionContents > .ShapeShadow {
+    z-index: var(--summary-shadow-layer);
+}
+
+.ShapeDescriptionContainer {
+    --approprite-max-width: 0px;
+
+    font-family: var(--default-virtual-window-font-family);
+    font-size: 0.8em;
+    line-height: var(--default-line-height);
+}
+
+.ShapeDescriptionContainer > p {
+    --paragraph-y-offset: 0px;    
+    width: var(--approprite-max-width);
+    margin: 0 0 var(--paragraph-y-offset) 0;
 }

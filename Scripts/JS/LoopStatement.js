@@ -4,6 +4,7 @@ import * as Flowgorithm from "./ProgramRepresentation.js";
 import * as ShapeRenderer from "./ShapeRenderer.js";
 import { ArrowPath } from "./ArrowRendering.js";
 import * as BaseNode from "./ProgramNode.js";
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js";
 const cycleDoneYOffset = 0.5, doWhileDoneYOffset = 1.5;
 const cycleDoneArrowAnnotationExtension = 1.5;
 class CycleStatement extends BaseNode.ProgramNode {
@@ -144,23 +145,23 @@ export class ForLoop extends CycleStatement {
             this.loopEnd.IsEmpty() || this.iterationStep.IsEmpty();
         if (!isIncomplete)
             unboldedSection += ' ';
-        let shapeContent = new ShapeRenderer.ShapeContent(unboldedSection);
+        let shapeContent = new ShapeContent(unboldedSection);
         shapeContent.isIncomplete = isIncomplete;
         if (isIncomplete)
             return shapeContent;
-        shapeContent.Append(`${this.iteratorName} = ${this.loopStart.expressionAsStr}`, ShapeRenderer.TextType.Bolded);
+        shapeContent.Append(`${this.iteratorName} = ${this.loopStart.expressionAsStr}`, TextType.Bolded);
         shapeContent.Append(" to ");
-        shapeContent.Append(this.loopEnd.expressionAsStr, ShapeRenderer.TextType.Bolded);
+        shapeContent.Append(this.loopEnd.expressionAsStr, TextType.Bolded);
         let showStepSize = !this.iterationStep.IsLiteralOne();
         if (showStepSize) {
             shapeContent.Append(` with step size `);
-            shapeContent.Append(this.iterationStep.expressionAsStr, ShapeRenderer.TextType.Bolded);
+            shapeContent.Append(this.iterationStep.expressionAsStr, TextType.Bolded);
         }
         if (!this.isIncreasing)
-            shapeContent.Append(" decreasing", ShapeRenderer.TextType.Italic);
+            shapeContent.Append(" decreasing", TextType.Italic);
         return shapeContent;
     }
-    GetType() { return ShapeRenderer.ShapeType.For; }
+    GetType() { return ShapeType.For; }
     DrawsAfterArrow() { return true; }
 }
 export class ConditionalCycle extends CycleStatement {
@@ -175,12 +176,12 @@ export class ConditionalCycle extends CycleStatement {
         let isIncomplete = this.expression.IsEmpty();
         if (!isIncomplete)
             unboldedSection += ' ';
-        let shapeContent = new ShapeRenderer.ShapeContent(unboldedSection);
-        shapeContent.Append(this.expression.expressionAsStr, ShapeRenderer.TextType.Bolded);
+        let shapeContent = new ShapeContent(unboldedSection);
+        shapeContent.Append(this.expression.expressionAsStr, TextType.Bolded);
         shapeContent.isIncomplete = isIncomplete;
         return shapeContent;
     }
-    GetType() { return this.isDoWhile ? ShapeRenderer.ShapeType.Do : ShapeRenderer.ShapeType.While; }
+    GetType() { return this.isDoWhile ? ShapeType.Do : ShapeType.While; }
     DrawsAfterArrow() { return !this.isDoWhile; }
     Render(position) {
         this.renderPosition = position.Copy();

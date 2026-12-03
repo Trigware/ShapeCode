@@ -3,8 +3,9 @@ import { Expression } from "./Expression.js"
 import * as Identifier from "./Identifier.js"
 import * as ShapeRenderer from "./ShapeRenderer.js"
 import * as BaseNode from "./ProgramNode.js"
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js"
 
-export function GetEmptyContent(): ShapeRenderer.ShapeContent { return new ShapeRenderer.ShapeContent(); }
+export function GetEmptyContent(): ShapeContent { return new ShapeContent(); }
 
 type ProgramNodeOpt = BaseNode.ProgramNode | null;
 enum VariableType { Void, Integer, Real, String, Boolean }
@@ -105,9 +106,9 @@ export class FunctionSignature extends BaseNode.ProgramNode {
 
     private functionEndShape: ShapeRenderer.RenderedShape = new ShapeRenderer.RenderedShape();
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
-        let functionContent: ShapeRenderer.ShapeContent = GetEmptyContent();
-        functionContent.Append(this.name, ShapeRenderer.TextType.Bolded);
+    public override GetContent(): ShapeContent {
+        let functionContent: ShapeContent = GetEmptyContent();
+        functionContent.Append(this.name, TextType.Bolded);
         let parametersAsStr: string = "";
 
         let parameterCount: number = this.parameters.length;
@@ -125,22 +126,22 @@ export class FunctionSignature extends BaseNode.ProgramNode {
         return functionContent;
     }
 
-    private GetEndShapeContent(): ShapeRenderer.ShapeContent {
-        let returnShapeContent: ShapeRenderer.ShapeContent = GetEmptyContent();
+    private GetEndShapeContent(): ShapeContent {
+        let returnShapeContent: ShapeContent = GetEmptyContent();
         let doesFunctionReturn: boolean = this.returnType !== VariableType.Void;
         let returnTypeAsStr: string = VariableType[this.returnType];
 
         if (doesFunctionReturn) {
-            returnShapeContent.Append("Return", ShapeRenderer.TextType.Bolded);
+            returnShapeContent.Append("Return", TextType.Bolded);
             returnShapeContent.Append(` ${returnTypeAsStr} ${this.returnVariableName}`);
-        } else returnShapeContent.Append("End", ShapeRenderer.TextType.Bolded);
+        } else returnShapeContent.Append("End", TextType.Bolded);
 
         return returnShapeContent;
     }
 
     public override CalculateSizeCache(): BaseNode.CachedSize {
         let sizeCache: BaseNode.CachedSize = super.CalculateSizeCache();
-        let endShapeSize: Utils.Vec2 = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeRenderer.ShapeType.FunctionEnd);
+        let endShapeSize: Utils.Vec2 = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeType.FunctionEnd);
         sizeCache.ApplyToSub(0, defaultArrowLength + endShapeSize.y);
         sizeCache.subLeftPortion.x += Math.max(sizeCache.subLeftPortion.x, endShapeSize.x / 2);
         sizeCache.subRightPortion.x += Math.max(sizeCache.subRightPortion.x, endShapeSize.x / 2);
@@ -148,18 +149,18 @@ export class FunctionSignature extends BaseNode.ProgramNode {
         return sizeCache;
     }
 
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.FunctionSignature; }
-    public override GetAllShapeMap(): Map<ShapeRenderer.ShapeType, ShapeRenderer.RenderedShape> {
+    public override GetType(): ShapeType { return ShapeType.FunctionSignature; }
+    public override GetAllShapeMap(): Map<ShapeType, ShapeRenderer.RenderedShape> {
         return new Map([
-            [ShapeRenderer.ShapeType.FunctionSignature, this.linkedShape],
-            [ShapeRenderer.ShapeType.FunctionEnd, this.functionEndShape]
+            [ShapeType.FunctionSignature, this.linkedShape],
+            [ShapeType.FunctionEnd, this.functionEndShape]
         ]);
     }
 
     public override Render(position: Utils.Vec2) {
         let latestShapePosition: Utils.Vec2 = position;
         let functionSignatureShape: ShapeRenderer.RenderedShape = ShapeRenderer.AddShape(
-            ShapeRenderer.ShapeType.FunctionSignature, position, this.GetContent(), false
+            ShapeType.FunctionSignature, position, this.GetContent(), false
         );
         let functionSignatureSize: Utils.Vec2 = functionSignatureShape.GetSize();
         latestShapePosition.y += functionSignatureSize.y / 2;
@@ -176,8 +177,8 @@ export class FunctionSignature extends BaseNode.ProgramNode {
         if (skippedArrowOffset) position.y += defaultArrowLength;
         else this.RenderDefaultArrow(position);
 
-        let returnShapeContent: ShapeRenderer.ShapeContent = this.GetEndShapeContent();
-        this.functionEndShape = ShapeRenderer.AddShape(ShapeRenderer.ShapeType.FunctionEnd, position, returnShapeContent);
+        let returnShapeContent: ShapeContent = this.GetEndShapeContent();
+        this.functionEndShape = ShapeRenderer.AddShape(ShapeType.FunctionEnd, position, returnShapeContent);
     }
 
     public override Delete() { super.Delete(); this.functionEndShape.Delete(); }
@@ -188,7 +189,7 @@ export class FunctionSignature extends BaseNode.ProgramNode {
                    this.GetSize(BaseNode.SizeCountType.OnlyRight, BaseNode.SubnodeCountType.Entirety).x;
 
         let totalWidth: number = super.GetSideTotalWidth(checkedSide);
-        let endShapeWidth: number = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeRenderer.ShapeType.FunctionEnd).x;
+        let endShapeWidth: number = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeType.FunctionEnd).x;
         totalWidth = Math.max(totalWidth, endShapeWidth / 2);
         return totalWidth;
     }
@@ -196,7 +197,7 @@ export class FunctionSignature extends BaseNode.ProgramNode {
     public override OnClick(clickInformation: BaseNode.ClickInfo) {
         if (clickInformation.clickedShape === null) return;
 
-        let clickingEndShape: boolean = clickInformation.clickedShape.GetShapeType() === ShapeRenderer.ShapeType.FunctionEnd;
+        let clickingEndShape: boolean = clickInformation.clickedShape.GetShapeType() === ShapeType.FunctionEnd;
         let clickedShape: ShapeRenderer.RenderedShape = clickingEndShape ? this.functionEndShape : this.linkedShape;
         clickedShape.OnClick();
     }
@@ -205,17 +206,17 @@ export class FunctionSignature extends BaseNode.ProgramNode {
 export class DeclarationInstruction extends BaseNode.ProgramNode {
     public declaredVariables: VariableDeclaration[] = [];
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
+    public override GetContent(): ShapeContent {
         let isWithoutDeclarations: boolean = this.declaredVariables.length === 0;
         if (isWithoutDeclarations) {
-            let incompleteShapeContent: ShapeRenderer.ShapeContent = new ShapeRenderer.ShapeContent("Declare");
+            let incompleteShapeContent: ShapeContent = new ShapeContent("Declare");
             incompleteShapeContent.isIncomplete = true;
             return incompleteShapeContent;
         }
 
         let declareTypeAsStr: string = this.declaredVariables[0].ToString(false) + " ";
         let declarationsCount: number = this.declaredVariables.length;
-        let declarationContent: ShapeRenderer.ShapeContent = new ShapeRenderer.ShapeContent(declareTypeAsStr);
+        let declarationContent: ShapeContent = new ShapeContent(declareTypeAsStr);
 
         for (let i: number = 0; i < this.declaredVariables.length; i++) {
             let variableDeclaration: VariableDeclaration = this.declaredVariables[i];
@@ -223,7 +224,7 @@ export class DeclarationInstruction extends BaseNode.ProgramNode {
 
             let declarationName: string = variableDeclaration.variableName;
             if (variableDeclaration.isArray) declarationName += `[${variableDeclaration.arraySize.expressionAsStr}]`;
-            declarationContent.Append(declarationName, ShapeRenderer.TextType.Bolded);
+            declarationContent.Append(declarationName, TextType.Bolded);
 
             if (!isLastDeclaration) declarationContent.Append(", ");
         }
@@ -232,7 +233,7 @@ export class DeclarationInstruction extends BaseNode.ProgramNode {
     }
 
     public override Render(position: Utils.Vec2) { this.AddShape(position); }
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.VariableDeclaration; }
+    public override GetType(): ShapeType { return ShapeType.VariableDeclaration; }
 }
 
 export class AssignmentInstruction extends BaseNode.ProgramNode {
@@ -240,17 +241,17 @@ export class AssignmentInstruction extends BaseNode.ProgramNode {
     public rvalue: Expression = new Expression();
     public isValidLValue: boolean = true;
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
+    public override GetContent(): ShapeContent {
         let isIncomplete: boolean = this.lvalue.IsEmpty() || this.rvalue.IsEmpty();
-        if (!isIncomplete) { return new ShapeRenderer.ShapeContent(`${this.lvalue.expressionAsStr} = ${this.rvalue.expressionAsStr}`); }
+        if (!isIncomplete) { return new ShapeContent(`${this.lvalue.expressionAsStr} = ${this.rvalue.expressionAsStr}`); }
         
-        let incompleteShapeContent: ShapeRenderer.ShapeContent = GetEmptyContent();
+        let incompleteShapeContent: ShapeContent = GetEmptyContent();
         incompleteShapeContent.Append("Assign");
         incompleteShapeContent.isIncomplete = true;
         return incompleteShapeContent;
     }
 
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.Assignment; }
+    public override GetType(): ShapeType { return ShapeType.Assignment; }
     public override Render(position: Utils.Vec2) { this.AddShape(position); }
 }
 
@@ -259,19 +260,19 @@ export class IOInstruction extends BaseNode.ProgramNode {
     public isInput: boolean = false;
     public isValidLValue: boolean = true;
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
-        let instructionContent: ShapeRenderer.ShapeContent = GetEmptyContent();
+    public override GetContent(): ShapeContent {
+        let instructionContent: ShapeContent = GetEmptyContent();
         let shapeTypeAsStr: string = this.isInput ? "Input" : "Output";
         instructionContent.Append(shapeTypeAsStr);
 
         let isExpressionEmpty: boolean = this.expression.IsEmpty();
         if (isExpressionEmpty) { instructionContent.isIncomplete = true; return instructionContent; }
 
-        instructionContent.Append(` ${this.expression.expressionAsStr}`, ShapeRenderer.TextType.Bolded);
+        instructionContent.Append(` ${this.expression.expressionAsStr}`, TextType.Bolded);
         return instructionContent;
     }
 
-    public override GetType(): ShapeRenderer.ShapeType { return this.isInput ? ShapeRenderer.ShapeType.Input : ShapeRenderer.ShapeType.Output; }
+    public override GetType(): ShapeType { return this.isInput ? ShapeType.Input : ShapeType.Output; }
     public override Render(position: Utils.Vec2) { this.AddShape(position); }
 }
 
@@ -279,18 +280,18 @@ export class CallInstruction extends BaseNode.ProgramNode {
     public callExpression: Expression = new Expression();
     public isValidCall: boolean = false;
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
+    public override GetContent(): ShapeContent {
         let isIncomplete: boolean = this.callExpression.IsEmpty();
-        if (!isIncomplete) return new ShapeRenderer.ShapeContent(this.callExpression.expressionAsStr);
+        if (!isIncomplete) return new ShapeContent(this.callExpression.expressionAsStr);
 
-        let incompleteShapeContent: ShapeRenderer.ShapeContent = GetEmptyContent();
+        let incompleteShapeContent: ShapeContent = GetEmptyContent();
         incompleteShapeContent.Append("Call");
         incompleteShapeContent.isIncomplete = true;
         return incompleteShapeContent;
     }
 
     public override Render(position: Utils.Vec2) { this.AddShape(position); }
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.Call; }
+    public override GetType(): ShapeType { return ShapeType.Call; }
 }
 
 export function StrToVarType(typeAsStr: string): VariableType {

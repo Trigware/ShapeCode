@@ -4,6 +4,7 @@ import * as Flowgorithm from "./ProgramRepresentation.js"
 import * as ShapeRenderer from "./ShapeRenderer.js"
 import { ArrowPath } from "./ArrowRendering.js"
 import * as BaseNode from "./ProgramNode.js"
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js"
 
 type ArrowPathOpt = ArrowPath | null;
 type OptionalDiv = HTMLDivElement | null;
@@ -191,30 +192,30 @@ export class ForLoop extends CycleStatement {
     public iterationStep: Expression = new Expression();
     public isIncreasing: boolean = true;
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
+    public override GetContent(): ShapeContent {
         let unboldedSection: string = "For";
         let isIncomplete: boolean = this.iteratorName.length === 0 || this.loopStart.IsEmpty() ||
             this.loopEnd.IsEmpty() || this.iterationStep.IsEmpty();
         if (!isIncomplete) unboldedSection += ' ';
         
-        let shapeContent: ShapeRenderer.ShapeContent = new ShapeRenderer.ShapeContent(unboldedSection);
+        let shapeContent: ShapeContent = new ShapeContent(unboldedSection);
         shapeContent.isIncomplete = isIncomplete;
         if (isIncomplete) return shapeContent;
 
-        shapeContent.Append(`${this.iteratorName} = ${this.loopStart.expressionAsStr}`, ShapeRenderer.TextType.Bolded);
+        shapeContent.Append(`${this.iteratorName} = ${this.loopStart.expressionAsStr}`, TextType.Bolded);
         shapeContent.Append(" to ");
-        shapeContent.Append(this.loopEnd.expressionAsStr, ShapeRenderer.TextType.Bolded);
+        shapeContent.Append(this.loopEnd.expressionAsStr, TextType.Bolded);
         let showStepSize: boolean = !this.iterationStep.IsLiteralOne();
         if (showStepSize) {
             shapeContent.Append(` with step size `);
-            shapeContent.Append(this.iterationStep.expressionAsStr, ShapeRenderer.TextType.Bolded);
+            shapeContent.Append(this.iterationStep.expressionAsStr, TextType.Bolded);
         }
-        if (!this.isIncreasing) shapeContent.Append(" decreasing", ShapeRenderer.TextType.Italic);
+        if (!this.isIncreasing) shapeContent.Append(" decreasing", TextType.Italic);
 
         return shapeContent;
     }
 
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.For; }
+    public override GetType(): ShapeType { return ShapeType.For; }
     public override DrawsAfterArrow(): boolean { return true; }
 }
 
@@ -226,19 +227,19 @@ export class ConditionalCycle extends CycleStatement {
     private renderPosition: Utils.Vec2 = Utils.Vec2.Zero();
     private arrowToPoint: ArrowPathOpt = null;
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
+    public override GetContent(): ShapeContent {
         let unboldedSection: string = this.isDoWhile ? "Do While" : "While";
         let isIncomplete: boolean = this.expression.IsEmpty();
         if (!isIncomplete) unboldedSection += ' ';
 
-        let shapeContent: ShapeRenderer.ShapeContent = new ShapeRenderer.ShapeContent(unboldedSection);
-        shapeContent.Append(this.expression.expressionAsStr, ShapeRenderer.TextType.Bolded);
+        let shapeContent: ShapeContent = new ShapeContent(unboldedSection);
+        shapeContent.Append(this.expression.expressionAsStr, TextType.Bolded);
         shapeContent.isIncomplete = isIncomplete;
 
         return shapeContent;
     }
 
-    public override GetType(): ShapeRenderer.ShapeType { return this.isDoWhile ? ShapeRenderer.ShapeType.Do : ShapeRenderer.ShapeType.While; }
+    public override GetType(): ShapeType { return this.isDoWhile ? ShapeType.Do : ShapeType.While; }
     public override DrawsAfterArrow(): boolean { return !this.isDoWhile; }
 
     public override Render(position: Utils.Vec2) {

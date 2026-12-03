@@ -4,6 +4,7 @@ import * as Utils from "./Utils.js"
 import * as ShapeRenderer from "./ShapeRenderer.js"
 import { ArrowPath } from "./ArrowRendering.js"
 import * as BaseNode from "./ProgramNode.js"
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js"
 
 type ArrowPathOpt = ArrowPath | null;
 type OptionalDiv = HTMLDivElement | null;
@@ -29,17 +30,17 @@ export class ConditionalStatement extends BaseNode.ProgramNode {
         this.subNodes = [];
     }
 
-    public override GetContent(): ShapeRenderer.ShapeContent {
+    public override GetContent(): ShapeContent {
         let regularSectionStr: string = "If";
         regularSectionStr += ' ';
-        let resultContent: ShapeRenderer.ShapeContent = new ShapeRenderer.ShapeContent(regularSectionStr);
+        let resultContent: ShapeContent = new ShapeContent(regularSectionStr);
 
         resultContent.isIncomplete = this.conditional.IsEmpty();
-        resultContent.Append(this.conditional.expressionAsStr, ShapeRenderer.TextType.Bolded);
+        resultContent.Append(this.conditional.expressionAsStr, TextType.Bolded);
         return resultContent;
     }
 
-    public override GetType(): ShapeRenderer.ShapeType { return ShapeRenderer.ShapeType.Conditional; }
+    public override GetType(): ShapeType { return ShapeType.Conditional; }
     public override GetSubnodeList(): BaseNode.ProgramNode[] { return [this.thenNode, this.elseNode]; }
 
     public override CalculateSizeCache(): BaseNode.CachedSize {

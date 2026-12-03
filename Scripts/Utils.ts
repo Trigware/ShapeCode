@@ -370,19 +370,54 @@ export function GetEnumValueFromLoweredName<T extends EnumObject>(enumObject: T,
     return null;
 }
 
-const whitespaceCharacters: string = "\t \n";
+const whitespaceCharacters: string = "\t \n\r";
 
-export function RemoveTrailingWhitespace(originalStr: string): string {
+function RemoveSurroundingWhitespaceByType(originalStr: string, removeLeading: boolean): string {
     let modifiedStr: string = originalStr;
+    let hasFoundNonWhitespace: boolean = false;
+    let startIndex = removeLeading ? 0 : originalStr.length - 1, stepSize: number = removeLeading ? 1 : -1;
 
-    for (let i = 0; i < originalStr.length; i++) {
+    for (let i = startIndex;; i += stepSize) {
+        let isIndexOutOfBounds: boolean = i < 0 || i >= originalStr.length;
+        if (isIndexOutOfBounds) break;
+
         let ch: string = originalStr[i];
         let isCurrentWhitespace: boolean = whitespaceCharacters.includes(ch);
         if (isCurrentWhitespace) continue;
-        modifiedStr = modifiedStr.substring(i);
+
+        modifiedStr = removeLeading ? modifiedStr.substring(i) : modifiedStr.substring(0, i + 1);
+        hasFoundNonWhitespace = true;
         break;
     }
 
+    return hasFoundNonWhitespace ? modifiedStr : "";
+}
+
+export function RemoveSurroundingWhitespace(originalStr: string, onlyLeading: boolean = false): string {
+    let modifiedStr: string = RemoveSurroundingWhitespaceByType(originalStr, true);
+    if (onlyLeading || modifiedStr === "") return modifiedStr;
+    return RemoveSurroundingWhitespaceByType(modifiedStr, false);
+}
+
+function ReplaceSurroundingSpaceByType(originalStr: string, newChar: string, replaceLeading: boolean): string {
+    let modifiedStr: string = "";
+    let startIndex: number = replaceLeading ? 0 : originalStr.length - 1, stepSize: number = replaceLeading ? 1 : -1;
+
+    for (let i: number = startIndex;; i += stepSize) {
+        let isIndexOutOfBounds: boolean = i < 0 || i >= originalStr.length;
+        if (isIndexOutOfBounds) break;
+
+        let currentChar: string = originalStr[i], appendedChar: string = currentChar === ' ' ? newChar : currentChar;
+        if (replaceLeading) modifiedStr += appendedChar;
+        else modifiedStr = appendedChar + modifiedStr;
+    }
+
+    return modifiedStr;
+}
+
+export function ReplaceSurroundingSpace(originalStr: string, newChar: string): string {
+    let modifiedStr: string = ReplaceSurroundingSpaceByType(originalStr, newChar, true);
+    modifiedStr = ReplaceSurroundingSpaceByType(originalStr, newChar, false);
     return modifiedStr;
 }
 
@@ -431,36 +466,6 @@ export function SetVectorPropertyPX(element: HTMLElement, propertyStr: string, p
 const degreesInPIRad: number = 180;
 export function DegToRad(angleDegrees: number) { return angleDegrees * Math.PI / degreesInPIRad; }
 
-function ReplaceSurroundingByType(originalStr: string, replacedChar: string, newChar: string, replacingLeading: boolean) {
-    if (replacedChar.length !== 1 || newChar.length !== 1) return originalStr;
-
-    let startNumber: number = replacingLeading ? 0 : originalStr.length - 1;
-    let stepCounter: number = replacingLeading ? 1 : -1;
-    let surroundingReplacement: string = "";
-    let endingIndex: number = 0;
-
-    for (let i: number = startNumber;; i += stepCounter) {
-        let continueLooping: boolean = replacingLeading ? i < originalStr.length : i >= 0;
-        if (!continueLooping) break;
-
-        let ch: string = originalStr[i];
-        let trailingContinued: boolean = ch === replacedChar;
-        if (trailingContinued) { surroundingReplacement += newChar; continue; }
-        endingIndex = i;
-        break;
-    }
-
-    if (replacingLeading) return surroundingReplacement + originalStr.substring(endingIndex);
-    return originalStr.substring(0, endingIndex + 1) + surroundingReplacement;
-}
-
-export function ReplaceSurrounding(originalStr: string, replacedChar: string, newChar: string): string {
-    let resultStr = originalStr;
-    resultStr = ReplaceSurroundingByType(resultStr, replacedChar, newChar, true);
-    resultStr = ReplaceSurroundingByType(resultStr, replacedChar, newChar, false);
-    return resultStr;
-}
-
 export function GetFirstChildTag(parentElement: Element, tagName: string): Element | null {
     for (let childElement of parentElement.children) {
         let isMatchingTag: boolean = childElement.tagName === tagName;
@@ -473,6 +478,7 @@ type AnimationCallback = (() => void) | null;
 
 export function PlayAnimation(element: HTMLElement, animationName: string, isReversed: boolean = false, onFinished: AnimationCallback = null) {
     let elementAnimationList: Animation[] = element.getAnimations();
+
     let selectedAnimation: CSSAnimation | null = null;
 
     for (let currentAnimation of elementAnimationList) {

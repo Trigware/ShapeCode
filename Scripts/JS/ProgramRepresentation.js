@@ -3,7 +3,8 @@ import { Expression } from "./Expression.js";
 import * as Identifier from "./Identifier.js";
 import * as ShapeRenderer from "./ShapeRenderer.js";
 import * as BaseNode from "./ProgramNode.js";
-export function GetEmptyContent() { return new ShapeRenderer.ShapeContent(); }
+import { ShapeType, ShapeContent, TextType } from "./RendererSharedTypes.js";
+export function GetEmptyContent() { return new ShapeContent(); }
 var VariableType;
 (function (VariableType) {
     VariableType[VariableType["Void"] = 0] = "Void";
@@ -101,7 +102,7 @@ export class FunctionSignature extends BaseNode.ProgramNode {
     functionEndShape = new ShapeRenderer.RenderedShape();
     GetContent() {
         let functionContent = GetEmptyContent();
-        functionContent.Append(this.name, ShapeRenderer.TextType.Bolded);
+        functionContent.Append(this.name, TextType.Bolded);
         let parametersAsStr = "";
         let parameterCount = this.parameters.length;
         if (parameterCount > 0)
@@ -123,31 +124,31 @@ export class FunctionSignature extends BaseNode.ProgramNode {
         let doesFunctionReturn = this.returnType !== VariableType.Void;
         let returnTypeAsStr = VariableType[this.returnType];
         if (doesFunctionReturn) {
-            returnShapeContent.Append("Return", ShapeRenderer.TextType.Bolded);
+            returnShapeContent.Append("Return", TextType.Bolded);
             returnShapeContent.Append(` ${returnTypeAsStr} ${this.returnVariableName}`);
         }
         else
-            returnShapeContent.Append("End", ShapeRenderer.TextType.Bolded);
+            returnShapeContent.Append("End", TextType.Bolded);
         return returnShapeContent;
     }
     CalculateSizeCache() {
         let sizeCache = super.CalculateSizeCache();
-        let endShapeSize = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeRenderer.ShapeType.FunctionEnd);
+        let endShapeSize = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeType.FunctionEnd);
         sizeCache.ApplyToSub(0, defaultArrowLength + endShapeSize.y);
         sizeCache.subLeftPortion.x += Math.max(sizeCache.subLeftPortion.x, endShapeSize.x / 2);
         sizeCache.subRightPortion.x += Math.max(sizeCache.subRightPortion.x, endShapeSize.x / 2);
         return sizeCache;
     }
-    GetType() { return ShapeRenderer.ShapeType.FunctionSignature; }
+    GetType() { return ShapeType.FunctionSignature; }
     GetAllShapeMap() {
         return new Map([
-            [ShapeRenderer.ShapeType.FunctionSignature, this.linkedShape],
-            [ShapeRenderer.ShapeType.FunctionEnd, this.functionEndShape]
+            [ShapeType.FunctionSignature, this.linkedShape],
+            [ShapeType.FunctionEnd, this.functionEndShape]
         ]);
     }
     Render(position) {
         let latestShapePosition = position;
-        let functionSignatureShape = ShapeRenderer.AddShape(ShapeRenderer.ShapeType.FunctionSignature, position, this.GetContent(), false);
+        let functionSignatureShape = ShapeRenderer.AddShape(ShapeType.FunctionSignature, position, this.GetContent(), false);
         let functionSignatureSize = functionSignatureShape.GetSize();
         latestShapePosition.y += functionSignatureSize.y / 2;
         this.linkedShape = functionSignatureShape;
@@ -163,7 +164,7 @@ export class FunctionSignature extends BaseNode.ProgramNode {
         else
             this.RenderDefaultArrow(position);
         let returnShapeContent = this.GetEndShapeContent();
-        this.functionEndShape = ShapeRenderer.AddShape(ShapeRenderer.ShapeType.FunctionEnd, position, returnShapeContent);
+        this.functionEndShape = ShapeRenderer.AddShape(ShapeType.FunctionEnd, position, returnShapeContent);
     }
     Delete() { super.Delete(); this.functionEndShape.Delete(); }
     GetSideTotalWidth(checkedSide) {
@@ -171,14 +172,14 @@ export class FunctionSignature extends BaseNode.ProgramNode {
             return this.GetSize(BaseNode.SizeCountType.OnlyLeft, BaseNode.SubnodeCountType.Entirety).x +
                 this.GetSize(BaseNode.SizeCountType.OnlyRight, BaseNode.SubnodeCountType.Entirety).x;
         let totalWidth = super.GetSideTotalWidth(checkedSide);
-        let endShapeWidth = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeRenderer.ShapeType.FunctionEnd).x;
+        let endShapeWidth = this.functionEndShape.GetSize(this.GetEndShapeContent(), ShapeType.FunctionEnd).x;
         totalWidth = Math.max(totalWidth, endShapeWidth / 2);
         return totalWidth;
     }
     OnClick(clickInformation) {
         if (clickInformation.clickedShape === null)
             return;
-        let clickingEndShape = clickInformation.clickedShape.GetShapeType() === ShapeRenderer.ShapeType.FunctionEnd;
+        let clickingEndShape = clickInformation.clickedShape.GetShapeType() === ShapeType.FunctionEnd;
         let clickedShape = clickingEndShape ? this.functionEndShape : this.linkedShape;
         clickedShape.OnClick();
     }
@@ -188,27 +189,27 @@ export class DeclarationInstruction extends BaseNode.ProgramNode {
     GetContent() {
         let isWithoutDeclarations = this.declaredVariables.length === 0;
         if (isWithoutDeclarations) {
-            let incompleteShapeContent = new ShapeRenderer.ShapeContent("Declare");
+            let incompleteShapeContent = new ShapeContent("Declare");
             incompleteShapeContent.isIncomplete = true;
             return incompleteShapeContent;
         }
         let declareTypeAsStr = this.declaredVariables[0].ToString(false) + " ";
         let declarationsCount = this.declaredVariables.length;
-        let declarationContent = new ShapeRenderer.ShapeContent(declareTypeAsStr);
+        let declarationContent = new ShapeContent(declareTypeAsStr);
         for (let i = 0; i < this.declaredVariables.length; i++) {
             let variableDeclaration = this.declaredVariables[i];
             let isLastDeclaration = i === declarationsCount - 1;
             let declarationName = variableDeclaration.variableName;
             if (variableDeclaration.isArray)
                 declarationName += `[${variableDeclaration.arraySize.expressionAsStr}]`;
-            declarationContent.Append(declarationName, ShapeRenderer.TextType.Bolded);
+            declarationContent.Append(declarationName, TextType.Bolded);
             if (!isLastDeclaration)
                 declarationContent.Append(", ");
         }
         return declarationContent;
     }
     Render(position) { this.AddShape(position); }
-    GetType() { return ShapeRenderer.ShapeType.VariableDeclaration; }
+    GetType() { return ShapeType.VariableDeclaration; }
 }
 export class AssignmentInstruction extends BaseNode.ProgramNode {
     lvalue = new Expression();
@@ -217,14 +218,14 @@ export class AssignmentInstruction extends BaseNode.ProgramNode {
     GetContent() {
         let isIncomplete = this.lvalue.IsEmpty() || this.rvalue.IsEmpty();
         if (!isIncomplete) {
-            return new ShapeRenderer.ShapeContent(`${this.lvalue.expressionAsStr} = ${this.rvalue.expressionAsStr}`);
+            return new ShapeContent(`${this.lvalue.expressionAsStr} = ${this.rvalue.expressionAsStr}`);
         }
         let incompleteShapeContent = GetEmptyContent();
         incompleteShapeContent.Append("Assign");
         incompleteShapeContent.isIncomplete = true;
         return incompleteShapeContent;
     }
-    GetType() { return ShapeRenderer.ShapeType.Assignment; }
+    GetType() { return ShapeType.Assignment; }
     Render(position) { this.AddShape(position); }
 }
 export class IOInstruction extends BaseNode.ProgramNode {
@@ -240,10 +241,10 @@ export class IOInstruction extends BaseNode.ProgramNode {
             instructionContent.isIncomplete = true;
             return instructionContent;
         }
-        instructionContent.Append(` ${this.expression.expressionAsStr}`, ShapeRenderer.TextType.Bolded);
+        instructionContent.Append(` ${this.expression.expressionAsStr}`, TextType.Bolded);
         return instructionContent;
     }
-    GetType() { return this.isInput ? ShapeRenderer.ShapeType.Input : ShapeRenderer.ShapeType.Output; }
+    GetType() { return this.isInput ? ShapeType.Input : ShapeType.Output; }
     Render(position) { this.AddShape(position); }
 }
 export class CallInstruction extends BaseNode.ProgramNode {
@@ -252,14 +253,14 @@ export class CallInstruction extends BaseNode.ProgramNode {
     GetContent() {
         let isIncomplete = this.callExpression.IsEmpty();
         if (!isIncomplete)
-            return new ShapeRenderer.ShapeContent(this.callExpression.expressionAsStr);
+            return new ShapeContent(this.callExpression.expressionAsStr);
         let incompleteShapeContent = GetEmptyContent();
         incompleteShapeContent.Append("Call");
         incompleteShapeContent.isIncomplete = true;
         return incompleteShapeContent;
     }
     Render(position) { this.AddShape(position); }
-    GetType() { return ShapeRenderer.ShapeType.Call; }
+    GetType() { return ShapeType.Call; }
 }
 export function StrToVarType(typeAsStr) {
     let varType = Utils.GetEnumValueFromName(VariableType, typeAsStr);

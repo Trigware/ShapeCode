@@ -3,6 +3,7 @@ import * as ShapeRenderer from "./ShapeRenderer.js";
 import * as Utils from "./Utils.js";
 import * as Flowgorithm from "./ProgramRepresentation.js";
 import * as ShapeIntersect from "./ShapeIntersect.js";
+import { ShapeType } from "./RendererSharedTypes.js";
 export var SizeCountType;
 (function (SizeCountType) {
     SizeCountType[SizeCountType["CountAll"] = 0] = "CountAll";
@@ -77,7 +78,7 @@ export class ProgramNode {
     Clear() { this.subNodes = []; if (this.linkedShape !== null)
         this.linkedShape.Delete(); }
     GetContent() { return Flowgorithm.GetEmptyContent(); }
-    GetType() { return ShapeRenderer.ShapeType.Unknown; }
+    GetType() { return ShapeType.Unknown; }
     GetAllShapeMap() {
         return new Map([[this.GetType(), this.linkedShape]]);
     }

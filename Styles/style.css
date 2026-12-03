@@ -6,9 +6,12 @@
     --regular-shape-layer: 4;
     --arrow-connector-layer: 5;
     --absolute-plane-layer: 6;
-    --website-header-layer: 7;
+    --summary-shadow-layer: 7;
+    --window-element-layer: 8;
+    --website-header-layer: 9;
 
     --shape-aspect-ratio: 2.5;
+    --aspect-ratio: var(--shape-aspect-ratio);
     --shape-font-size: 1.25rem;
     --default-shape-width: 120px;
     --shape-horizontal-padding: 20px;
@@ -28,6 +31,7 @@
     --default-comment-dot-count: 6;
     --default-comment-dot-color: #666666;
     --comment-border-size: 2px;
+    --default-font-family: 'Times New Roman', Times, serif;
 
     --header-section-height: 60px;
     --header-section-image-margin: 3px;
@@ -35,7 +39,7 @@
 
 body {
     padding: 0; margin: 0;
-    font-family: 'Times New Roman', Times, serif;
+    font-family: var(--default-font-family);
     overflow: hidden;
 }
 
@@ -82,31 +86,38 @@ img {
 }
 
 .ShapePlane > * {
-    --aspect-ratio: var(--shape-aspect-ratio);
     --shape-x: 0px; --shape-y: 0px;
     --offset-x: 0px; --offset-y: 0px;
     --additional-offset-x: 0px; --additional-offset-y: 0px;
     --width-size-increase: 1;
     --rotation: 0deg;
 
-    min-width: var(--default-shape-width);
-    width: min-content;
-    padding: 0 var(--shape-horizontal-padding);
-    white-space: nowrap;
-
     position: absolute;
-    height: calc(var(--default-shape-width) / var(--aspect-ratio));
+
     transform:
         translateX(calc(var(--camera-x) * var(--zoom-level) + var(--shape-x) * var(--zoom-level) + var(--offset-x) + var(--additional-offset-x) * var(--zoom-level)))
         translateY(calc(var(--camera-y) * var(--zoom-level) + var(--shape-y) * var(--zoom-level) + var(--offset-y) + var(--additional-offset-y) * var(--zoom-level)))
         rotate(var(--rotation))
         scale(var(--zoom-level));
     
+    z-index: var(--regular-shape-layer);
+}
+
+.ParallelogramShape, .DiamondShape, .HexagonShape, .OctagonShape, .CommentShape, .ElipticShape, .RectangleShape {
+    --shape-scale: 1;
+
+    min-width: calc(var(--default-shape-width) * var(--shape-scale));
+    width: min-content;
+    height: calc(var(--default-shape-width) / var(--aspect-ratio) * var(--shape-scale));
+    padding: 0 calc(var(--shape-horizontal-padding) * var(--shape-scale));
+
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: var(--shape-font-size);
-    z-index: var(--regular-shape-layer);
+
+    white-space: nowrap;
+    font-size: calc(var(--shape-font-size) * var(--shape-scale));
+    font-family: var(--default-font-family);
 }
 
 .ParallelogramShape {
@@ -194,15 +205,18 @@ img {
 
 .ContentUnderlined {
     text-decoration: underline;
-    text-decoration-thickness: 1.5px;
+    text-decoration-thickness: 1.2px;
     text-underline-offset: 2px;
 }
+
+.ContentLightBold { font-weight: 500; }
 
 .LabelObject {
     z-index: var(--label-layer);
     width: fit-content; height: fit-content;
     padding: 0;
     min-width: 0;
+    font-size: 1.25em;
 }
 
 .CommentDots {
