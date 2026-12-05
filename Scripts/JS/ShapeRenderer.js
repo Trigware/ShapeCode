@@ -130,12 +130,15 @@ function ConstructShape(shapeType, position, shapeContent, offsetShape, isShadow
         constructedShape.classList.add("ShapeShadow");
     shapeContent.SetContent(constructedShape);
     let offsetPosition = Utils.Vec2.Zero();
-    UpdateShapeProperties(constructedShape);
+    let isShapePlaneParent = shapeParent === currentPlane;
+    if (isShapePlaneParent)
+        UpdateShapeProperties(constructedShape);
     let shapeHeight = Utils.GetNumericPixels(Utils.GetProperty(constructedShape, "height"));
     if (offsetShape)
         offsetPosition.y = shapeHeight / 2;
     position = position.Plus(offsetPosition.x, offsetPosition.y);
-    SetShapePosition(constructedShape, position);
+    if (isShapePlaneParent)
+        SetShapePosition(constructedShape, position);
     return constructedShape;
 }
 export function UpdateShapeProperties(currentShape) {

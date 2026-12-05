@@ -386,6 +386,8 @@ export function GetProperty(element, propertyStr) {
     return propertyValue;
 }
 export function GetPropertyPX(element, propertyStr) {
+    if (element === null)
+        return 0;
     let propertyValueStr = GetProperty(element, propertyStr);
     return GetNumericPixels(propertyValueStr);
 }
@@ -395,9 +397,13 @@ export function GetVectorPropertyPX(element, propertyStr) {
 export function GetFromRoot(propertyStr) { return GetProperty(document.documentElement, propertyStr); }
 export function GetFromRootPX(propertyStr) { return GetNumericPixels(GetFromRoot(propertyStr)); }
 export function SetProperty(element, propertyStr, propertyValue) {
+    if (element === null)
+        return;
     element.style.setProperty(propertyStr, propertyValue);
 }
 export function SetVectorPropertyPX(element, propertyStr, propertyValue) {
+    if (element === null)
+        return;
     SetProperty(element, propertyStr + "-x", propertyValue.x.toString() + "px");
     SetProperty(element, propertyStr + "-y", propertyValue.y.toString() + "px");
 }

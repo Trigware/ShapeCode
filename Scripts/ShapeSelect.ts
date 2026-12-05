@@ -16,7 +16,7 @@ export function SetProgram(program: Program) { currentProgram = program; }
 
 export function HandleShapeSelect() {
     let isLMBHeld: boolean = Utils.activeMouse.IsHeld(Utils.MouseButton.Left);
-    let isSelectionBoxVisible: boolean = isLMBHeld && !isInvalidSelection && !WindowManager.currentEditDialog.isOpen;
+    let isSelectionBoxVisible: boolean = isLMBHeld && !isInvalidSelection && !WindowManager.currentEditDialog.interactionManager.isOpen;
 
     Utils.SetProperty(selectionBox, "visibility", isSelectionBoxVisible ? "visible" : "hidden");
     let startedHoldingLMB: boolean = isLMBHeld && !wasLMBPreviouslyHeld;
@@ -105,7 +105,7 @@ function ConvertWorldToAbsolutePosition(worldPosition: Utils.Vec2): Utils.Vec2 {
 }
 
 function HandleMouseInteraction() {
-    if (WindowManager.currentEditDialog.isOpen) return;
+    if (WindowManager.currentEditDialog.interactionManager.isOpen) return;
 
     let mousePosition: Utils.Vec2 = Utils.activeMouse.GetPosition(),
         clickedWorldPos: Utils.Vec2 = ConvertAbsoluteToWorldPosition(mousePosition);

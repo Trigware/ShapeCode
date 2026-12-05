@@ -30,7 +30,7 @@ function OnDraw() {
     if (isHoldingMiddleButton)
         MoveShapePlane(mouseDiff);
     previousTimeSinceStarted = currentTimeSinceStarted;
-    let isWindowOpen = WindowManager.currentEditDialog.isOpen;
+    let isWindowOpen = WindowManager.currentEditDialog.interactionManager.isOpen;
     openFileInput.disabled = isWindowOpen;
     let headerSectionCursorMode = isWindowOpen ? "default" : "pointer";
     Utils.SetProperty(headerSection, "--header-hover-cursor-mode", headerSectionCursorMode);
@@ -41,7 +41,7 @@ function OnDraw() {
     requestAnimationFrame(OnDraw);
 }
 function MoveShapePlane(mouseDiff) {
-    if (WindowManager.currentEditDialog.isOpen)
+    if (WindowManager.currentEditDialog.interactionManager.isOpen)
         return;
     let zoomLevel = GetZoomLevel();
     mouseDiff = mouseDiff.Divide(zoomLevel);
@@ -69,7 +69,7 @@ const minimumZoomLevel = 0.02, maximumZoomLevel = 5, defaultZoomLevel = 1;
 const allowZooming = true;
 function GetZoomLevel() { return Number(Utils.GetProperty(shapePlane, "--zoom-level")); }
 function HandleZooming() {
-    let skipZooming = !Utils.activeMouse.IsScrolling() || !allowZooming || WindowManager.currentEditDialog.isOpen;
+    let skipZooming = !Utils.activeMouse.IsScrolling() || !allowZooming || WindowManager.currentEditDialog.interactionManager.isOpen;
     if (skipZooming)
         return;
     let verticalScrollDir = Utils.activeMouse.GetScrollDir().y;

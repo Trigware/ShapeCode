@@ -442,23 +442,26 @@ export function GetProperty(element: HTMLElement, propertyStr: string): string {
     return propertyValue;
 }
 
-export function GetPropertyPX(element: HTMLElement, propertyStr: string): number {
+export function GetPropertyPX(element: HTMLElement | null, propertyStr: string): number {
+    if (element === null) return 0;
     let propertyValueStr: string = GetProperty(element, propertyStr);
     return GetNumericPixels(propertyValueStr);
 }
 
-export function GetVectorPropertyPX(element: HTMLElement, propertyStr: string): Vec2 {
+export function GetVectorPropertyPX(element: HTMLElement | null, propertyStr: string): Vec2 {
     return new Vec2(GetPropertyPX(element, propertyStr + "-x"), GetPropertyPX(element, propertyStr + "-y"));
 }
 
 export function GetFromRoot(propertyStr: string): string { return GetProperty(document.documentElement, propertyStr); }
 export function GetFromRootPX(propertyStr: string): number { return GetNumericPixels(GetFromRoot(propertyStr)); }
 
-export function SetProperty(element: HTMLElement, propertyStr: string, propertyValue: string) {
+export function SetProperty(element: HTMLElement | null, propertyStr: string, propertyValue: string) {
+    if (element === null) return;
     element.style.setProperty(propertyStr, propertyValue);
 }
 
-export function SetVectorPropertyPX(element: HTMLElement, propertyStr: string, propertyValue: Vec2) {
+export function SetVectorPropertyPX(element: HTMLElement | null, propertyStr: string, propertyValue: Vec2) {
+    if (element === null) return;
     SetProperty(element, propertyStr + "-x", propertyValue.x.toString() + "px");
     SetProperty(element, propertyStr + "-y", propertyValue.y.toString() + "px");
 }

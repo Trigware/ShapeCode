@@ -41,6 +41,7 @@ export class WindowElement {
             this.subElements.push(currentSubElement);
         }
     }
+    Get(attributeType) { return this.attributeMap.get(attributeType); }
 }
 class TextStyleNode {
     associatedContent = new ShapeContent();
@@ -132,7 +133,7 @@ export class EditDialog {
     windowTitle = "";
     shapeText = "";
     shapeType = ShapeType.Unknown;
-    sectionMap = [];
+    sectionList = [];
     summaryContent = new ShapeContent();
     Parse(currentElement) {
         for (let currentChild of currentElement.children) {
@@ -150,7 +151,7 @@ export class EditDialog {
                         continue;
                     let currentSection = new WindowElement(WindowElementType.Section);
                     currentSection.Parse(currentChild);
-                    this.sectionMap.push(currentSection);
+                    this.sectionList.push(currentSection);
                     break;
                 case "shapetext":
                     this.shapeText = currentTextContent;

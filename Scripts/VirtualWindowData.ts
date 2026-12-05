@@ -35,6 +35,8 @@ export class WindowElement {
             this.subElements.push(currentSubElement);
         }
     }
+
+    public Get(attributeType: WindowElementAttribute): string { return this.attributeMap.get(attributeType)!; }
 }
 
 class TextStyleNode {
@@ -134,7 +136,7 @@ export class EditDialog {
     public shapeText: string = "";
     
     public shapeType: ShapeType = ShapeType.Unknown;
-    public sectionMap: WindowElement[] = [];
+    public sectionList: WindowElement[] = [];
     public summaryContent: ShapeContent = new ShapeContent();
 
     public Parse(currentElement: Element) {
@@ -150,7 +152,7 @@ export class EditDialog {
 
                     let currentSection: WindowElement = new WindowElement(WindowElementType.Section);
                     currentSection.Parse(currentChild);
-                    this.sectionMap.push(currentSection);
+                    this.sectionList.push(currentSection);
                     break;
                 case "shapetext":
                     this.shapeText = currentTextContent;

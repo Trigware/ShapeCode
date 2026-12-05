@@ -17,15 +17,17 @@
     --button-transition-duration: 0.2s;
     --button-max-width-multiplier: 1.7;
 
+    --window-body-top-padding: 1.5px;
     --window-body-padding: 5px;
     --default-branch-length: 18px;
-    --default-section-height: 12px;
+    --default-section-height: 16px;
     --section-branch-thickness: 3px;
     --dropdown-default-size: 18px;
     --dropdown-offset-portion: 0.185;
     --default-virtual-window-font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
     --summary-paragraph-left-padding: 10px;
     --default-summary-line-height: 15px;
+    --branch-to-title-margin: 8px;
 }
 
 .AbsolutePlane {
@@ -95,16 +97,14 @@
 }
 
 .WindowBody {
-    height: calc(100% - var(--window-header-height) - var(--window-header-border-size));
     width: calc(100% - var(--window-body-padding) * 2);
-
-    padding: 0 var(--window-body-padding);
+    padding-left: var(--window-body-padding);
+    padding-top: var(--window-body-top-padding);
     transform: translateY(var(--window-header-border-size));
 }
 
 .WindowBody > * {
     position: absolute;
-    transform: translateX(var(--position-x)) translateY(var(--position-y));
 }
 
 .WindowTitle span {
@@ -144,7 +144,7 @@
         width var(--button-transition-duration) ease;
 }
 
-.WindowButtons > *::after {
+.WindowButtons > *::before {
     content: ""; position: absolute; width: 100%; height: 100%;
     background-color: #808080;
 
@@ -161,12 +161,12 @@
     cursor: pointer;
 }
 
-.WindowButtons > *:hover::after {
+.WindowButtons > *:hover::before {
     background-color: var(--exit-button-shape-color);
     --icon-scale-x: calc(1.0 / var(--button-max-width-multiplier));
 }
 
-.WindowButtonExit::after {
+.WindowButtonExit::before {
     --cross-default-thickness: 12.5%;
     
     --offset-x: calc((1 - var(--icon-scale-x)) / 2 * 100%);
@@ -194,7 +194,7 @@
 }
 
 .SectionBranch {
-    --section-height: var(--default-section-height);
+    --section-height: 0px;
 
     background-color: var(--section-branch-color);
     width: var(--section-branch-thickness); height: var(--section-height);
@@ -204,19 +204,18 @@
     border-top-right-radius: calc(var(--section-branch-thickness) / 2);
 }
 
-.SectionBranch::before {
+.SectionBranch::after {
     content: ""; display: block;
     background-color: var(--section-branch-color);
 
-    width: var(--default-branch-length); height: calc(var(--section-branch-thickness));
-    transform: translateY(calc(var(--section-height) - var(--section-branch-thickness)));
+    width: var(--default-branch-length); height: var(--section-branch-thickness);
+    translate: 0 calc(var(--section-height) - var(--section-branch-thickness));
     border-radius: calc(var(--section-branch-thickness) / 2);
 }
 
 .SectionHeader {
-    display: flex;
-    align-items: center;
-    transform: calc(var(--position-x) * -1) calc(var(--position-y) * -1);
+    --header-y-pos: 0px;
+    translate: 0 var(--header-y-pos);
 }
 
 .SectionHeader > *:not(.SectionBranch) {
@@ -224,22 +223,31 @@
 }
 
 .SectionTitle {
+    --offset-x: 0px; --offset-y: 0px;
+
     font-size: 0.85em;
     font-style: italic;
     font-weight: bold;
+    
+    white-space: nowrap;
+    translate: var(--offset-x) var(--offset-y);
     color: var(--section-header-default-color);
-    translate: 0 20%;
+    height: 0;
 }
+
+.SectionTitleContent { margin-left: var(--branch-to-title-margin); }
 
 .SectionDropdown {
     --is-collapsed: false;
     --is-rotating: false;
 
+    display: inline-block;
     width: var(--dropdown-default-size); height: var(--dropdown-default-size);
     border-radius: calc(var(--dropdown-default-size) / 4);
 
     transition: background-color 0.2s ease;
     translate: 0 calc(var(--dropdown-default-size) * var(--dropdown-offset-portion));
+    margin-left: 4px;
 }
 
 .SectionDropdown:hover {
@@ -247,7 +255,7 @@
     cursor: pointer;
 }
 
-.SectionDropdown::after {
+.SectionDropdown::before {
     content: ""; position: absolute;
 
     --dropdown-thickness: 10%;
@@ -269,10 +277,10 @@
 }
 
 .SectionContents {
-    --x-offset: 0; --y-offset: 0;
+    --contents-pos-x: 0; --contents-pos-y: 0;
 
     position: relative;
-    width: 0; height: 0; translate: var(--x-offset) var(--y-offset);
+    translate: var(--contents-pos-x) var(--contents-pos-y);
 }
 
 .SectionContents > * {
