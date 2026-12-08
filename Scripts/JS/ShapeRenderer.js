@@ -130,13 +130,12 @@ function ConstructShape(shapeType, position, shapeContent, offsetShape, isShadow
         constructedShape.classList.add("ShapeShadow");
     shapeContent.SetContent(constructedShape);
     let offsetPosition = Utils.Vec2.Zero();
-    let isShapePlaneParent = shapeParent === currentPlane;
-    if (isShapePlaneParent)
-        UpdateShapeProperties(constructedShape);
+    UpdateShapeProperties(constructedShape);
     let shapeHeight = Utils.GetNumericPixels(Utils.GetProperty(constructedShape, "height"));
     if (offsetShape)
         offsetPosition.y = shapeHeight / 2;
     position = position.Plus(offsetPosition.x, offsetPosition.y);
+    let isShapePlaneParent = shapeParent === currentPlane;
     if (isShapePlaneParent)
         SetShapePosition(constructedShape, position);
     return constructedShape;
@@ -146,8 +145,9 @@ export function UpdateShapeProperties(currentShape) {
     let planeSize = new Utils.Vec2(currentPlane.clientWidth, currentPlane.clientHeight - headerHeight);
     let shapeWidth = currentShape.clientWidth, shapeHeight = currentShape.clientHeight;
     let shapeOffset = planeSize.Divide(2).Minus(shapeWidth / 2, shapeHeight / 2);
-    Utils.SetProperty(currentShape, "--offset-x", shapeOffset.x.toString() + "px");
-    Utils.SetProperty(currentShape, "--offset-y", shapeOffset.y.toString() + "px");
+    let isPlaneAncestor = Utils.HasElementAncestor(currentShape, currentPlane);
+    if (isPlaneAncestor)
+        Utils.SetVectorPropertyPX(currentShape, "--offset", shapeOffset);
     let defaultWidth = Utils.GetNumericPixels(Utils.GetProperty(currentShape, "--default-shape-width"));
     let widthSizeIncrease = shapeWidth / defaultWidth;
     Utils.SetProperty(currentShape, "--width-size-increase", widthSizeIncrease.toString());
@@ -155,8 +155,9 @@ export function UpdateShapeProperties(currentShape) {
 export function AddShape(shapeType, position, shapeContent, offsetShape = true, renderShadow = true, shapeParent = currentPlane) {
     let renderedShape = new RenderedShape(shapeContent, shapeType);
     renderedShape.mainShape = ConstructShape(shapeType, position, shapeContent, offsetShape, false, shapeParent);
-    if (renderShadow)
+    if (renderShadow) {
         renderedShape.shadowShape = ConstructShape(shapeType, position, shapeContent, offsetShape, true, shapeParent);
+    }
     let shapeHeight = Utils.GetPropertyPX(renderedShape.mainShape, "height");
     renderedShape.renderPosition = position.Copy();
     if (offsetShape)

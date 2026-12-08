@@ -14,18 +14,31 @@ export var WindowElementType;
     WindowElementType[WindowElementType["Item"] = 8] = "Item";
     WindowElementType[WindowElementType["Datatype"] = 9] = "Datatype";
     WindowElementType[WindowElementType["Exclusive"] = 10] = "Exclusive";
+    WindowElementType[WindowElementType["Text"] = 11] = "Text";
 })(WindowElementType || (WindowElementType = {}));
 export var WindowElementAttribute;
 (function (WindowElementAttribute) {
     WindowElementAttribute[WindowElementAttribute["Unknown"] = -1] = "Unknown";
-    WindowElementAttribute[WindowElementAttribute["Heading"] = 0] = "Heading";
+    WindowElementAttribute[WindowElementAttribute["Title"] = 0] = "Title";
+    WindowElementAttribute[WindowElementAttribute["Default"] = 1] = "Default";
 })(WindowElementAttribute || (WindowElementAttribute = {}));
-export class WindowElement {
+export class WindowElementData {
     subElements = [];
     elementType = WindowElementType.Unknown;
     attributeMap = new Map();
-    constructor(type) { this.elementType = type; }
+    textContent = new ShapeContent();
+    constructor(type = WindowElementType.Unknown) { this.elementType = type; }
+    static Summary() {
+        let summaryElement = new WindowElementData(WindowElementType.Section);
+        summaryElement.attributeMap.set(WindowElementAttribute.Title, "Summary");
+        return summaryElement;
+    }
     Parse(currentElement) {
+        let isTextElement = this.elementType === WindowElementType.Text;
+        if (isTextElement) {
+            this.textContent = GetContentFromXMLElement(currentElement);
+            return;
+        }
         for (let currentAttribute of currentElement.attributes) {
             let currentAttributeType = Utils.GetEnumValueFromLoweredName(WindowElementAttribute, currentAttribute.name);
             if (currentAttributeType === null)
@@ -36,7 +49,7 @@ export class WindowElement {
             let currentElementType = Utils.GetEnumValueFromLoweredName(WindowElementType, currentChild.tagName);
             if (currentElementType === null)
                 continue;
-            let currentSubElement = new WindowElement(currentElementType);
+            let currentSubElement = new WindowElementData(currentElementType);
             currentSubElement.Parse(currentChild);
             this.subElements.push(currentSubElement);
         }
@@ -59,10 +72,11 @@ function GetContentFromXMLElement(contentRoot) {
         let topNode = nodeStack.pop();
         if (topNode.actualNode === null)
             continue;
-        if (topNode.wasVisited) {
+        let willHandleStylingInfo = topNode.wasVisited && topNode !== rootStyleNode;
+        if (willHandleStylingInfo)
             HandleXMLTextStylingNode(topNode);
+        if (topNode.wasVisited)
             continue;
-        }
         topNode.wasVisited = true;
         nodeStack.push(topNode);
         let childCount = topNode.actualNode.childNodes.length;
@@ -103,12 +117,16 @@ function HandleXMLTextStylingNode(topNode) {
     let stylingTagName = topNode.actualNode.nodeName;
     let isValidTextStyle = xmlTagMap.has(stylingTagName);
     if (!isValidTextStyle)
-        return;
+        throw new Error("Window Layout contains unknown text tags (" + stylingTagName + ")!");
     let currentTextStyle = xmlTagMap.get(stylingTagName);
     for (let currentStyleNode of topNode.childNodes) {
         for (let currentSegment of currentStyleNode.associatedContent.segments) {
-            currentSegment.appliedTypes.push(currentTextStyle);
             topNode.associatedContent.segments.push(currentSegment);
+            let isSegmentVariable = currentTextStyle === TextType.Variable;
+            let segmentHasStyling = currentSegment.appliedTypes.length > 0;
+            if (segmentHasStyling && isSegmentVariable)
+                currentSegment.appliedTypes = [];
+            currentSegment.appliedTypes.push(currentTextStyle);
         }
     }
 }
@@ -127,7 +145,7 @@ function HandleTextNodeForStyledContent(topNode) {
     }
 }
 const xmlTagMap = new Map([
-    ["bold", TextType.Bolded], ["italic", TextType.Italic], ["underline", TextType.Underline], ["lightbold", TextType.LightBold]
+    ["bold", TextType.Bolded], ["italic", TextType.Italic], ["underline", TextType.Underline], ["lightbold", TextType.LightBold], ["variable", TextType.Variable]
 ]);
 export class EditDialog {
     windowTitle = "";
@@ -146,10 +164,7 @@ export class EditDialog {
                     this.summaryContent = GetContentFromXMLElement(currentChild);
                     break;
                 case "section":
-                    let sectionText = currentChild.getAttribute("heading");
-                    if (sectionText === null)
-                        continue;
-                    let currentSection = new WindowElement(WindowElementType.Section);
+                    let currentSection = new WindowElementData(WindowElementType.Section);
                     currentSection.Parse(currentChild);
                     this.sectionList.push(currentSection);
                     break;
@@ -179,7 +194,6 @@ export function LoadEditDialogData(fileContents) {
     windowsLayoutRoot.documentRoot = xmlDocument;
     let rootElement = xmlDocument.documentElement;
     ParseAllWindowLayouts(rootElement);
-    //console.log(windowsLayoutRoot);
 }
 function ParseAllWindowLayouts(rootElement) {
     for (let currentElement of rootElement.children) {

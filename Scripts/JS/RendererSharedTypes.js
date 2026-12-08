@@ -22,7 +22,8 @@ export var TextType;
     TextType[TextType["Italic"] = 1] = "Italic";
     TextType[TextType["Underline"] = 2] = "Underline";
     TextType[TextType["LightBold"] = 3] = "LightBold";
-    TextType[TextType["None"] = 4] = "None";
+    TextType[TextType["Variable"] = 4] = "Variable";
+    TextType[TextType["None"] = 5] = "None";
 })(TextType || (TextType = {}));
 export class TextSegment {
     segmentContent = "";
@@ -62,8 +63,8 @@ export class TextStylingElement {
             case TextType.Italic: return new TextStylingElement("em");
             case TextType.Underline: return new TextStylingElement("span", "ContentUnderlined");
             case TextType.LightBold: return new TextStylingElement("span", "ContentLightBold");
-            case TextType.None: return new TextStylingElement("span");
         }
+        return new TextStylingElement("span");
     }
 }
 function GetElementInfoByTextType(appliedTypes) {

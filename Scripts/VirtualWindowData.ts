@@ -1,25 +1,33 @@
-import { ShapeContent, ShapeType, TextSegment, TextType } from "./RendererSharedTypes.js" 
+import { ShapeContent, ShapeType, TextType } from "./RendererSharedTypes.js" 
 import * as Utils from "./Utils.js"
-
-type WindowSubElement = WindowElement | ShapeContent;
 
 export enum WindowElementType {
     Unknown = -1,
-    Section, Expression, Multiple, Line, Variable, NewButton, DropDown, Note, Item, Datatype, Exclusive
+    Section, Expression, Multiple, Line, Variable, NewButton, DropDown, Note, Item, Datatype, Exclusive, Text
 }
 
 export enum WindowElementAttribute {
-    Unknown = -1, Heading
+    Unknown = -1, Title, Default
 }
 
-export class WindowElement {
-    public subElements: WindowSubElement[] = [];
+export class WindowElementData {
+    public subElements: WindowElementData[] = [];
     public elementType: WindowElementType = WindowElementType.Unknown;
     public attributeMap: Map<WindowElementAttribute, string> = new Map();
+    public textContent: ShapeContent = new ShapeContent();
 
-    public constructor(type: WindowElementType) { this.elementType = type; }
+    public constructor(type: WindowElementType = WindowElementType.Unknown) { this.elementType = type; }
     
+    public static Summary(): WindowElementData {
+        let summaryElement: WindowElementData = new WindowElementData(WindowElementType.Section);
+        summaryElement.attributeMap.set(WindowElementAttribute.Title, "Summary");
+        return summaryElement;
+    }
+
     public Parse(currentElement: Element) {
+        let isTextElement: boolean = this.elementType === WindowElementType.Text;
+        if (isTextElement) { this.textContent = GetContentFromXMLElement(currentElement); return; }
+
         for (let currentAttribute of currentElement.attributes) {
             let currentAttributeType: WindowElementAttribute | null = Utils.GetEnumValueFromLoweredName(WindowElementAttribute, currentAttribute.name);
             if (currentAttributeType === null) continue;
@@ -30,7 +38,7 @@ export class WindowElement {
             let currentElementType: WindowElementType | null = Utils.GetEnumValueFromLoweredName(WindowElementType, currentChild.tagName);
             if (currentElementType === null) continue;
 
-            let currentSubElement: WindowElement = new WindowElement(currentElementType);
+            let currentSubElement: WindowElementData = new WindowElementData(currentElementType);
             currentSubElement.Parse(currentChild);
             this.subElements.push(currentSubElement);
         }
@@ -57,7 +65,10 @@ function GetContentFromXMLElement(contentRoot: Element): ShapeContent {
     while (nodeStack.length > 0) {
         let topNode: TextStyleNode = nodeStack.pop()!;
         if (topNode.actualNode === null) continue;
-        if (topNode.wasVisited) { HandleXMLTextStylingNode(topNode); continue; }
+
+        let willHandleStylingInfo: boolean = topNode.wasVisited && topNode !== rootStyleNode;
+        if (willHandleStylingInfo) HandleXMLTextStylingNode(topNode);
+        if (topNode.wasVisited) continue;
 
         topNode.wasVisited = true;
         nodeStack.push(topNode);
@@ -101,13 +112,18 @@ function HandleXMLTextStylingNode(topNode: TextStyleNode) {
 
     let stylingTagName: string = topNode.actualNode.nodeName;
     let isValidTextStyle: boolean = xmlTagMap.has(stylingTagName);
-    if (!isValidTextStyle) return;
+    if (!isValidTextStyle) throw new Error("Window Layout contains unknown text tags (" + stylingTagName + ")!");
 
     let currentTextStyle: TextType = xmlTagMap.get(stylingTagName)!;
+
     for (let currentStyleNode of topNode.childNodes) {
         for (let currentSegment of currentStyleNode.associatedContent.segments) {
-            currentSegment.appliedTypes.push(currentTextStyle);
             topNode.associatedContent.segments.push(currentSegment);
+
+            let isSegmentVariable: boolean = currentTextStyle === TextType.Variable;
+            let segmentHasStyling: boolean = currentSegment.appliedTypes.length > 0;
+            if (segmentHasStyling && isSegmentVariable) currentSegment.appliedTypes = [];
+            currentSegment.appliedTypes.push(currentTextStyle);
         }
     }
 }
@@ -128,7 +144,7 @@ function HandleTextNodeForStyledContent(topNode: TextStyleNode) {
 }
 
 const xmlTagMap: Map<string, TextType> = new Map([
-    ["bold", TextType.Bolded], ["italic", TextType.Italic], ["underline", TextType.Underline], ["lightbold", TextType.LightBold]
+    ["bold", TextType.Bolded], ["italic", TextType.Italic], ["underline", TextType.Underline], ["lightbold", TextType.LightBold], ["variable", TextType.Variable]
 ]);
 
 export class EditDialog {
@@ -136,7 +152,7 @@ export class EditDialog {
     public shapeText: string = "";
     
     public shapeType: ShapeType = ShapeType.Unknown;
-    public sectionList: WindowElement[] = [];
+    public sectionList: WindowElementData[] = [];
     public summaryContent: ShapeContent = new ShapeContent();
 
     public Parse(currentElement: Element) {
@@ -147,10 +163,7 @@ export class EditDialog {
                 case "title": this.windowTitle = currentTextContent; break;
                 case "summary": this.summaryContent = GetContentFromXMLElement(currentChild); break;
                 case "section":
-                    let sectionText: string | null = currentChild.getAttribute("heading");
-                    if (sectionText === null) continue;
-
-                    let currentSection: WindowElement = new WindowElement(WindowElementType.Section);
+                    let currentSection: WindowElementData = new WindowElementData(WindowElementType.Section);
                     currentSection.Parse(currentChild);
                     this.sectionList.push(currentSection);
                     break;
@@ -184,7 +197,6 @@ export function LoadEditDialogData(fileContents: string) {
     windowsLayoutRoot.documentRoot = xmlDocument;
     let rootElement: Element = xmlDocument.documentElement;
     ParseAllWindowLayouts(rootElement);
-    //console.log(windowsLayoutRoot);
 }
 
 function ParseAllWindowLayouts(rootElement: Element) {

@@ -401,11 +401,16 @@ export function SetProperty(element, propertyStr, propertyValue) {
         return;
     element.style.setProperty(propertyStr, propertyValue);
 }
+export function SetPropertyPX(element, propertyStr, propertyValue) {
+    if (element === null)
+        return;
+    SetProperty(element, propertyStr, propertyValue.toString() + "px");
+}
 export function SetVectorPropertyPX(element, propertyStr, propertyValue) {
     if (element === null)
         return;
-    SetProperty(element, propertyStr + "-x", propertyValue.x.toString() + "px");
-    SetProperty(element, propertyStr + "-y", propertyValue.y.toString() + "px");
+    SetPropertyPX(element, propertyStr + "-x", propertyValue.x);
+    SetPropertyPX(element, propertyStr + "-y", propertyValue.y);
 }
 const degreesInPIRad = 180;
 export function DegToRad(angleDegrees) { return angleDegrees * Math.PI / degreesInPIRad; }
@@ -441,4 +446,21 @@ export function PlayAnimation(element, animationName, isReversed = false, onFini
     selectedAnimation.finished.then(onFinished);
 }
 export function HoversOverElement(element) { return element.matches(":hover"); }
+export function HasElementAncestor(element, ancestor) {
+    let comparedElement = element;
+    while (true) {
+        comparedElement = comparedElement.parentElement;
+        if (comparedElement === null)
+            return false;
+        let hasComparedAncestor = comparedElement === ancestor;
+        if (hasComparedAncestor)
+            return true;
+    }
+}
+export function RemoveChar(inputStr, charIndex) {
+    if (charIndex < 0 || charIndex >= inputStr.length)
+        return inputStr;
+    return inputStr.slice(0, charIndex) + inputStr.slice(charIndex + 1);
+}
+export function RemoveLast(inputStr) { return RemoveChar(inputStr, inputStr.length - 1); }
 OnStart();

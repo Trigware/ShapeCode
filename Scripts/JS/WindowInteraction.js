@@ -199,7 +199,7 @@ export class WindowInteractManager {
         }
         Utils.SetVectorPropertyPX(this.owner.windowRoot, "--size", windowSize);
         Utils.SetVectorPropertyPX(this.owner.windowRoot, "--position", windowPos);
-        this.owner.generationManager.UpdateParagraphSize();
+        this.owner.generationManager.UpdateSectionSizes();
     }
     ResizeWindowInDir(direction, windowPos, windowSize) {
         if (this.owner === null || this.owner.windowRoot === null)

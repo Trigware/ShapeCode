@@ -3,25 +3,25 @@
         <title>Edit Output</title>
         <shapetext>Output</shapetext>
         <summary>
-            Turns an <bold>expression</bold> into text and then prints it to the console.
-            You <italic>can</italic> have <bold>multiple lines</bold> in a single output message, if you use <italic>\n</italic> in a string.
+            <bold>Output</bold> turns an <lightbold>expression</lightbold> into text and then displays it in the <italic>console window</italic>.
+            <italic>You can have <lightbold>multiple lines</lightbold> in a single output message, if you use \n in a string.</italic>
         </summary>
-        <section heading="Message">
-            <expression/>
+        <section title="Message">
+            <expression default="(type in a message...)"/>
         </section>
     </edit>
     <edit name="Input">
         <title>Edit Input</title>
         <shapetext>Input</shapetext>
         <summary>
-            Stores <italic>and possibly converts</italic> a message into a <bold>variable</bold> or <underline>data structure</underline>.
-            When submitting to <italic>FlowPortal</italic>, an <underline>incorrect number</underline> of inputs results in an <bold>error</bold>.
+            <bold>Input</bold> stores a message into a <lightbold>variable</lightbold> or <lightbold>data structure</lightbold>.
+            <italic>If this program's inputs don't match the inputs in a FlowPortal exercise, the solution is <underline>marked as invalid</underline>.</italic>
         </summary>
-        <section heading="Input storage">
+        <section title="Input storage">
             <multiple>
                 <line>
-                    <expression/>
-                    Input <variable>index</variable>
+                    <expression default="(type in a variable or data structure location...)"/>
+                    <text>Input <variable>index</variable></text>
                 </line>
             </multiple>
             <newbutton/>
@@ -31,10 +31,10 @@
         <title>Edit Assignment</title>
         <shapetext>Assign</shapetext>
         <summary>
-            Evaluates an <bold>expression</bold> and stores the result in a <bold>variable</bold> or <underline>data structure</underline>.
-            You <italic>may</italic> assign directly, add/subtract or act with <italic>other operators</italic> and a value.
+            <bold>Assign</bold> stores the result of an <italic>expression</italic> in a <lightbold>variable</lightbold> or <lightbold>data structure</lightbold> for later use.
+            <italic>There are shorthands for special types of assignment in the <lightbold>Options section</lightbold>.</italic>
         </summary>
-        <section heading="Expression">
+        <section title="Expression">
             <multiple>
                 <line>
                     <expression>storage</expression>
@@ -47,7 +47,7 @@
                 This allows you to store the same value in multiple places.
             </note>
         </section>
-        <section heading="Options">
+        <section title="Options">
             <line>
                 Type: 
                 <dropdown>
@@ -63,7 +63,7 @@
                     Applies an operator to a value.
                     Example: a += 5 is same as a = a + 5.
                 Unary:
-                    Adds or subtracts 1 to a value.
+                    Increments or decrements a value.
                     Example: a++ is same as a = a + 1.
             </note>
         </section>
@@ -72,20 +72,20 @@
         <title>Edit Declaration</title>
         <shapetext>Declare</shapetext>
         <summary>
-            Creates a <bold>variable</bold> and associates it with a <italic>data type</italic> that can <underline>never</underline> change.
-            Later usage of a variable that can be <italic>valueless</italic> is <bold>not allowed</bold>.
+            <bold>Declare</bold> creates a <lightbold>variable</lightbold> and ties it with <italic>data type</italic> that can <underline>never</underline> be changed.
+            <italic>If you don't set a starting value to a variable, make sure to assign it before using it. Otherwise the program cannot run.</italic>
         </summary>
-        <section heading="Name(s)">
+        <section title="Name(s)">
             <multiple>
                 <expression/>
-                Variable <variable>index</variable>
+                <text>Variable <variable>index</variable></text>
             </multiple>
             <newbutton/>
         </section>
-        <section heading="Type">
+        <section title="Type">
             <datatype/>
         </section>
-        <section heading="Default Value(s)"/>
+        <section title="Default Value(s)"/>
     </edit>
     <edit name="Call">
         <title>Edit Call</title>
@@ -94,7 +94,7 @@
             Runs <bold>any function</bold> with its name and inputs. <italic>Example: func(arg1, arg2, arg3)</italic>
             <italic>Use <lightbold>assign instead</lightbold> if you want to do something with the function's output.</italic>
         </summary>
-        <section heading="Function">
+        <section title="Function">
             <expression/>
         </section>
     </edit>
@@ -102,10 +102,12 @@
         <title>Edit Condition</title>
         <shapetext>If</shapetext>
         <summary>
-            Evaluates an expression and runs only one branch. Then if true, else if false.
+            <bold>If</bold> decides what <italic>branch</italic> the code takes based on a <bold>condition</bold>.
+            <lightbold>Logical operators </lightbold> <italic>(not, and, or)</italic> and <lightbold>comparisons </lightbold> <italic>(&gt;, &lt;, ==, etc.)</italic> make a condition.
+            <italic>You can simplify conditions by storing them in <lightbold>boolean variables</lightbold>.</italic>
         </summary>
-        <section heading="Condition">
-            <expression/>
+        <section title="Condition">
+            <expression default="(type in a condition...)"/>
         </section>
     </edit>
     <edit name="While">
@@ -114,8 +116,8 @@
         <summary>
             The code block will repeat until the condition is false. If it is false from the beginning no instructions from the block will be run.
         </summary>
-        <section heading="Condition">
-            <expression/>
+        <section title="Condition">
+            <expression default="(type in a condition...)"/>
         </section>
     </edit>
     <edit name="Do">
@@ -124,8 +126,8 @@
         <summary>
             The code block inside do while will run at least once, then it will stop if the condition is false.
         </summary>
-        <section heading="Condition">
-            <expression/>
+        <section title="Condition">
+            <expression default="(type in a condition...)"/>
         </section>
     </edit>
     <edit name="For">
@@ -135,11 +137,11 @@
             The code block inside for will repeat until the counter will reach the end of the range.
             Range start, end, step size and direction along with the counter are all configurable.
         </summary>
-        <section heading="Mandatory">
+        <section title="Mandatory">
             <line>Variable: <expression>i</expression></line>
             <line>End: <expression/></line>
         </section>
-        <section heading="Optional">
+        <section title="Optional">
             <line>Start: <expression/></line>
             <line>Step size: <expression/></line>
         </section>
@@ -149,7 +151,7 @@
         <summary>
             Breakpoint temporarily pauses code execution in order to make debugging easier for the developer.
         </summary>
-        <section heading="Settings">
+        <section title="Settings">
             <exclusive>
                 <item>Always break</item>
                 <item>Break if expression evaluates to true</item>
@@ -163,7 +165,7 @@
         <summary>
             Comments are used to explain what a section of code does. They're only used for readability and they have no effect.
         </summary>
-        <section heading="Contents">
+        <section title="Contents">
             <expression/>
         </section>
     </edit>
@@ -180,7 +182,7 @@
         <shapetext>Function</shapetext>
         <summary>
             <bold>Functions</bold> group related code into a single block that you use with parethesis.
-            They act on <italic>any number</italic> of <bold>parameters</bold>, but return <underline>up to</underline> 1 output.
+            <italic>They act on any number of <lightbold>parameters</lightbold>, but have 0 to 1 <lightbold>return values</lightbold>.</italic>
         </summary>
     </edit>
 </windows>

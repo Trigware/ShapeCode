@@ -127,7 +127,7 @@ img {
 
 .DiamondShape {
     --aspect-ratio: calc(var(--shape-aspect-ratio) / var(--width-size-increase));
-    padding: 0 var(--diamond-horizonal-padding);
+    padding: 0 calc(var(--diamond-horizonal-padding) * var(--shape-scale));
     clip-path: polygon(0% 50%, 50% 0%, 100% 50%, 50% 100%);
 }
 

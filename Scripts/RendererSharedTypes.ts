@@ -8,7 +8,7 @@ export enum ShapeType {
     While, For, Do, Breakpoint, Comment
 }
 
-export enum TextType { Bolded, Italic, Underline, LightBold, None }
+export enum TextType { Bolded, Italic, Underline, LightBold, Variable, None }
 
 export class TextSegment {
     public segmentContent: string = "";
@@ -49,8 +49,9 @@ export class TextStylingElement {
             case TextType.Italic: return new TextStylingElement("em");
             case TextType.Underline: return new TextStylingElement("span", "ContentUnderlined");
             case TextType.LightBold: return new TextStylingElement("span", "ContentLightBold");
-            case TextType.None: return new TextStylingElement("span");
         }
+
+        return new TextStylingElement("span");
     }
 }
 

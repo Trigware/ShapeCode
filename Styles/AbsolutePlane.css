@@ -20,14 +20,17 @@
     --window-body-top-padding: 1.5px;
     --window-body-padding: 5px;
     --default-branch-length: 18px;
-    --default-section-height: 16px;
     --section-branch-thickness: 3px;
     --dropdown-default-size: 18px;
     --dropdown-offset-portion: 0.185;
     --default-virtual-window-font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
     --summary-paragraph-left-padding: 10px;
     --default-summary-line-height: 15px;
-    --branch-to-title-margin: 8px;
+    --branch-to-title-margin: 5px;
+
+    --text-field-border-width: 1px;
+    --text-field-padding-x: 4px; --text-field-padding-y: 2px;
+    --text-field-focus-transition-duration: 0.4s;
 }
 
 .AbsolutePlane {
@@ -218,10 +221,6 @@
     translate: 0 var(--header-y-pos);
 }
 
-.SectionHeader > *:not(.SectionBranch) {
-    margin: 0 2px;
-}
-
 .SectionTitle {
     --offset-x: 0px; --offset-y: 0px;
 
@@ -311,4 +310,44 @@
     --paragraph-y-offset: 0px;    
     width: var(--approprite-max-width);
     margin: 0 0 var(--paragraph-y-offset) 0;
+}
+
+.HiddenTextField {
+    width: var(--field-size-x); height: var(--field-size-y);
+
+    resize: none; overflow: hidden;
+    outline: 0; opacity: 0;
+
+    border: var(--text-field-border-width) solid #222222;
+    padding: var(--text-field-padding-y) var(--text-field-padding-x);
+}
+
+.ExpressionTextField {
+    width: var(--field-size-x); height: var(--field-size-y);
+
+    background-color: white;
+    font-family: 'Consolas', monospace, var(--default-virtual-window-font-family);
+    font-size: 0.85em;
+    color: #444444;
+    
+    border: var(--text-field-border-width) solid;
+    border-color: #363636;
+    padding: var(--text-field-padding-y) var(--text-field-padding-x);
+    
+    overflow-wrap: break-word;
+    border-radius: 5px;
+
+    transition:
+        background-color var(--text-field-focus-transition-duration) ease,
+        border-color var(--text-field-focus-transition-duration) ease;
+}
+
+.TextFieldDefault {
+    font-style: italic;
+    opacity: 0.7;
+}
+
+.ExpressionTextField:has(+ .HiddenTextField:focus) {
+    background-color: #eff7ff;
+    border-color: #080808;
 }

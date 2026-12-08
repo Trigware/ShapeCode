@@ -460,10 +460,15 @@ export function SetProperty(element: HTMLElement | null, propertyStr: string, pr
     element.style.setProperty(propertyStr, propertyValue);
 }
 
+export function SetPropertyPX(element: HTMLElement | null, propertyStr: string, propertyValue: number) {
+    if (element === null) return;
+    SetProperty(element, propertyStr, propertyValue.toString() + "px");
+}
+
 export function SetVectorPropertyPX(element: HTMLElement | null, propertyStr: string, propertyValue: Vec2) {
     if (element === null) return;
-    SetProperty(element, propertyStr + "-x", propertyValue.x.toString() + "px");
-    SetProperty(element, propertyStr + "-y", propertyValue.y.toString() + "px");
+    SetPropertyPX(element, propertyStr + "-x", propertyValue.x);
+    SetPropertyPX(element, propertyStr + "-y", propertyValue.y);
 }
 
 const degreesInPIRad: number = 180;
@@ -501,5 +506,23 @@ export function PlayAnimation(element: HTMLElement, animationName: string, isRev
 }
 
 export function HoversOverElement(element: Element): boolean { return element.matches(":hover"); }
+
+export function HasElementAncestor(element: Element, ancestor: Element): boolean {
+    let comparedElement: Element | null = element;   
+    while (true) {
+        comparedElement = comparedElement.parentElement;
+        if (comparedElement === null) return false;
+
+        let hasComparedAncestor: boolean = comparedElement === ancestor;
+        if (hasComparedAncestor) return true;
+    }
+}
+
+export function RemoveChar(inputStr: string, charIndex: number): string {
+    if (charIndex < 0 || charIndex >= inputStr.length) return inputStr;
+    return inputStr.slice(0, charIndex) + inputStr.slice(charIndex + 1);
+}
+
+export function RemoveLast(inputStr: string): string { return RemoveChar(inputStr, inputStr.length - 1); }
 
 OnStart();

@@ -4,7 +4,7 @@
   <img src="Assets/ShapeCodeLogo.png" alt="ShapeCode logo">
 </a>
 
-[**ShapeCode**](https://trigware.github.io/FlowgorithmEditor/) is a browser-based flowchart editor and a modern alternative to [Flowgorithm](http://www.flowgorithm.org).
+<a href="https://github.com/Trigware/FlowgorithmEditor" target="_blank" rel="noopener noreferrer"><strong>ShapeCode</strong></a> is a browser-based flowchart editor and a modern alternative to <a href="http://www.flowgorithm.org" target="_blank"><strong>Flowgorithm</strong></a>.
 It's a learning tool designed to teach the basics of programming and algorithms. It improves on its predecessor with a focus on _user experience_, more dynamic camera controls, (planned) mobile support and
 new concepts that weren't present in the original.
 
@@ -46,7 +46,7 @@ you can immediatly run it in localhost without needing TypeScript.
 - Interconnectivity with **FlowPortal**
 
 ### Interpreter Phase
-- Execute the code inside of C#
+- Execute the code inside of C++
 - Expression parser, AST and evaluator
 - Symbol table and intelisence
 - Console (input and output handling)
