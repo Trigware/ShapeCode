@@ -518,11 +518,13 @@ export function HasElementAncestor(element: Element, ancestor: Element): boolean
     }
 }
 
-export function RemoveChar(inputStr: string, charIndex: number): string {
+export function RemoveStr(inputStr: string, charIndex: number, removedLength: number = 1): string {
     if (charIndex < 0 || charIndex >= inputStr.length) return inputStr;
-    return inputStr.slice(0, charIndex) + inputStr.slice(charIndex + 1);
+    return inputStr.slice(0, charIndex) + inputStr.slice(charIndex + removedLength);
 }
 
-export function RemoveLast(inputStr: string): string { return RemoveChar(inputStr, inputStr.length - 1); }
+export function InsertStr(inputStr: string, charIndex: number, replacementStr: string): string {
+    return inputStr.slice(0, charIndex) + replacementStr + inputStr.slice(charIndex);
+}
 
 OnStart();

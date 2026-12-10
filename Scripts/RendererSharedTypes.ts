@@ -68,7 +68,7 @@ function GetElementInfoByTextType(appliedTypes: TextType[]): TextStylingElement[
     return stylingElementsArr;
 }
 
-const nonBreakingSpace: string = '\u00A0';
+export const nonBreakingSpace: string = '\u00A0';
 
 export class ShapeContent {
     public segments: TextSegment[] = [];

@@ -3,6 +3,7 @@ import { ShapeContent, TextType, TextStylingElement } from "./RendererSharedType
 import { collapseButtonRotateBegin, contentDistFromRightEdge } from "./WindowManager.js";
 import { AddShape, MeasureTextSize } from "./ShapeRenderer.js";
 import { WindowElementAttribute, WindowElementData, WindowElementType } from "./VirtualWindowData.js";
+import { TextField } from "./TextField.js";
 const paragraphYOffsetOnMultiline = 10, paragraphYOffsetOnSingleline = 2;
 const shapeContentOffsetX = 25, summaryContentsYOffset = 13;
 const summarySectionHeight = 12, summaryTitleYOffset = 15, additionalSectionYOffset = 16;
@@ -12,36 +13,7 @@ class WindowSectionElements {
     branchRoot = null;
     titleRootElement = null;
 }
-class TextFieldElements {
-    expressionTextField = null;
-    hiddenTextField = null;
-    contentsParent = null;
-    elementData = new WindowElementData();
-    defaultTextContainer = null;
-    regularTextContainer = null;
-    fieldText = "";
-    OnKeyTyped(keyboardEvent) {
-        if (this.regularTextContainer === null)
-            return;
-        this.HandleKeyboardEvent(keyboardEvent);
-        this.regularTextContainer.textContent = this.fieldText;
-        let isContentEmpty = this.fieldText.length === 0;
-        Utils.SetProperty(this.defaultTextContainer, "display", isContentEmpty ? "inline" : "none");
-    }
-    HandleKeyboardEvent(keyboardEvent) {
-        let keyAsStr = keyboardEvent.key;
-        let isKeyGlyph = keyAsStr.length === 1 && !keyboardEvent.ctrlKey && !keyboardEvent.altKey && !keyboardEvent.metaKey;
-        if (isKeyGlyph) {
-            this.fieldText += keyAsStr;
-            return;
-        }
-        switch (keyAsStr) {
-            case "Backspace":
-                this.fieldText = Utils.RemoveLast(this.fieldText);
-                break;
-        }
-    }
-}
+const textFieldHeight = 115;
 export class WindowGenerationManager {
     owner = null;
     summaryShape = null;
@@ -113,18 +85,10 @@ export class WindowGenerationManager {
                 break;
         }
     }
-    CreateTextField(elementData, sectionContents) {
-        let textFieldElements = new TextFieldElements();
+    CreateTextField(elementData, textFieldParent) {
+        let textFieldElements = new TextField(elementData, textFieldParent);
         this.textFields.push(textFieldElements);
-        let defaultFieldText = elementData.Get(WindowElementAttribute.Default);
-        textFieldElements.expressionTextField = Utils.CreateDiv("ExpressionTextField", sectionContents);
-        textFieldElements.hiddenTextField = Utils.CreateElement("textarea", "HiddenTextField", sectionContents);
-        textFieldElements.defaultTextContainer = Utils.CreateElement("span", "TextFieldDefault", textFieldElements.expressionTextField);
-        textFieldElements.regularTextContainer = Utils.CreateElement("span", "", textFieldElements.expressionTextField);
-        textFieldElements.defaultTextContainer.textContent = defaultFieldText;
-        textFieldElements.contentsParent = sectionContents;
-        textFieldElements.elementData = elementData;
-        textFieldElements.hiddenTextField.addEventListener("keydown", (event) => { textFieldElements.OnKeyTyped(event); });
+        textFieldElements.OnUpdate();
     }
     GetSummaryContentElements(sectionContents, offsetX) {
         let resultContainer = Utils.CreateDiv("ShapeDescriptionContainer", sectionContents);
@@ -227,9 +191,10 @@ export class WindowGenerationManager {
         let branchLengthPixels = Utils.GetFromRootPX("--default-branch-length"), branchToTitleGapSize = Utils.GetFromRootPX("--branch-to-title-margin"), windowBodyPadding = Utils.GetFromRootPX("--window-body-padding"), fieldAdditionGapWidth = Utils.GetFromRootPX("--text-field-padding-x") + Utils.GetFromRootPX("--text-field-border-width"), distFromLeftEdge = branchLengthPixels + branchToTitleGapSize + windowBodyPadding;
         let textFieldXOffset = -distFromLeftEdge * 2 - fieldAdditionGapWidth * 2;
         for (let currentTextField of this.textFields) {
-            let textFieldSize = new Utils.Vec2(windowSize.x + textFieldXOffset, 50);
+            let textFieldSize = new Utils.Vec2(windowSize.x + textFieldXOffset, textFieldHeight);
             Utils.SetVectorPropertyPX(currentTextField.expressionTextField, "--field-size", textFieldSize);
             Utils.SetVectorPropertyPX(currentTextField.hiddenTextField, "--field-size", textFieldSize);
+            currentTextField.SetCaretPosition();
         }
     }
     GetSectionHeight(currentSection) {

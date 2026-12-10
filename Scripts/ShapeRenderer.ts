@@ -338,11 +338,11 @@ export class RenderedShape {
     }
 }
 
-export function MeasureTextSize(shapeContent: ShapeContent): Utils.Vec2 {
+export function MeasureTextSize(shapeContent: ShapeContent, fontSize: string | null = null, fontFamily: string | null = null): Utils.Vec2 {
     let shapeSize: Utils.Vec2 = Utils.Vec2.Zero();
 
     for (let currentSegment of shapeContent.segments) {
-        let fontValue: string = GetFontValue(currentSegment);
+        let fontValue: string = GetFontValue(currentSegment, fontSize, fontFamily);
         measuringContext.font = fontValue;
         let segmentMeasurement: TextMetrics = measuringContext.measureText(currentSegment.segmentContent);
 
@@ -358,10 +358,10 @@ const textStylingMap: Map<TextType, string> = new Map([
     [TextType.Bolded, "bold"], [TextType.Italic, "italic"]
 ]);
 
-function GetFontValue(currentSegment: TextSegment): string {
+function GetFontValue(currentSegment: TextSegment, fontSize: string | null = null, fontFamily: string | null = null): string {
     let fontStylesStr: string = "";
-    let pageFontFamily: string = Utils.GetProperty(bodyElement, "font-family");
-    let shapeFontSize: string = Utils.GetProperty(document.documentElement, "--shape-font-size");
+    let pageFontFamily: string = fontFamily !== null ? fontFamily : Utils.GetProperty(bodyElement, "font-family");
+    let shapeFontSize: string = fontSize !== null ? fontSize : Utils.GetProperty(document.documentElement, "--shape-font-size");
 
     for (let appliedStyle of currentSegment.appliedTypes) {
         if (!textStylingMap.has(appliedStyle)) continue;

@@ -48,7 +48,7 @@ export function UpdateAbsolutePlaneElements() {
         Utils.SetProperty(currentElement, "--offset-y", elementOffset.y.toString() + "px");
     }
 
-    currentEditDialog.interactionManager.HandleEvents();
+    if (currentEditDialog !== null) currentEditDialog.interactionManager.HandleEvents();
 }
 
 export function GetPlaneSize(): Utils.Vec2 {

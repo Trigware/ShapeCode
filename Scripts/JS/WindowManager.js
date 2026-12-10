@@ -38,7 +38,8 @@ export function UpdateAbsolutePlaneElements() {
         Utils.SetProperty(currentElement, "--offset-x", elementOffset.x.toString() + "px");
         Utils.SetProperty(currentElement, "--offset-y", elementOffset.y.toString() + "px");
     }
-    currentEditDialog.interactionManager.HandleEvents();
+    if (currentEditDialog !== null)
+        currentEditDialog.interactionManager.HandleEvents();
 }
 export function GetPlaneSize() {
     let planeSize = new Utils.Vec2(absolutePlane.clientWidth, absolutePlane.clientHeight);

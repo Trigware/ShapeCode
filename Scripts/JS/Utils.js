@@ -457,10 +457,12 @@ export function HasElementAncestor(element, ancestor) {
             return true;
     }
 }
-export function RemoveChar(inputStr, charIndex) {
+export function RemoveStr(inputStr, charIndex, removedLength = 1) {
     if (charIndex < 0 || charIndex >= inputStr.length)
         return inputStr;
-    return inputStr.slice(0, charIndex) + inputStr.slice(charIndex + 1);
+    return inputStr.slice(0, charIndex) + inputStr.slice(charIndex + removedLength);
 }
-export function RemoveLast(inputStr) { return RemoveChar(inputStr, inputStr.length - 1); }
+export function InsertStr(inputStr, charIndex, replacementStr) {
+    return inputStr.slice(0, charIndex) + replacementStr + inputStr.slice(charIndex);
+}
 OnStart();

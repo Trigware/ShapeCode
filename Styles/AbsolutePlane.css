@@ -24,6 +24,8 @@
     --dropdown-default-size: 18px;
     --dropdown-offset-portion: 0.185;
     --default-virtual-window-font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    --expression-field-font-family: 'Consolas', monospace, var(--default-virtual-window-font-family);
+    --expression-field-font-size: 0.85rem;
     --summary-paragraph-left-padding: 10px;
     --default-summary-line-height: 15px;
     --branch-to-title-margin: 5px;
@@ -31,6 +33,7 @@
     --text-field-border-width: 1px;
     --text-field-padding-x: 4px; --text-field-padding-y: 2px;
     --text-field-focus-transition-duration: 0.4s;
+    --expression-field-min-dist-from-edge: 15px;
 }
 
 .AbsolutePlane {
@@ -326,16 +329,18 @@
     width: var(--field-size-x); height: var(--field-size-y);
 
     background-color: white;
-    font-family: 'Consolas', monospace, var(--default-virtual-window-font-family);
-    font-size: 0.85em;
+    font-family: var(--expression-field-font-family);
+    font-size: var(--expression-field-font-size);
     color: #444444;
     
     border: var(--text-field-border-width) solid;
     border-color: #363636;
     padding: var(--text-field-padding-y) var(--text-field-padding-x);
+    white-space: pre-wrap;
     
     overflow-wrap: break-word;
     border-radius: 5px;
+    opacity: 1;
 
     transition:
         background-color var(--text-field-focus-transition-duration) ease,
@@ -350,4 +355,31 @@
 .ExpressionTextField:has(+ .HiddenTextField:focus) {
     background-color: #eff7ff;
     border-color: #080808;
+}
+
+.ExpressionFieldCaret {
+    --caret-visibility: visible;
+    --caret-pos-x: 0px; --caret-pos-y: 0px;
+}
+
+.ExpressionFieldCaret::after {
+    content: "";
+    position: absolute;
+
+    display: inline-block;
+    height: 1.15em;
+    width: 1px;
+
+    background-color: black;
+    border: none;
+    translate: var(--caret-pos-x) calc(var(--caret-pos-y) + 1px);
+}
+
+.ExpressionFieldTextContainer {
+    width: calc(100% - var(--expression-field-min-dist-from-edge));
+}
+
+.ExpressionFieldSelectedText {
+    background-color: #0078D7;
+    color: #dddddd;
 }

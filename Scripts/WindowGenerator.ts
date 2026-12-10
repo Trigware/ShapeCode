@@ -4,6 +4,7 @@ import type { VirtualWindow } from "./WindowManager.js"
 import { collapseButtonRotateBegin, contentDistFromRightEdge } from "./WindowManager.js"
 import { RenderedShape, AddShape, MeasureTextSize } from "./ShapeRenderer.js";
 import { WindowElementAttribute, WindowElementData, WindowElementType } from "./VirtualWindowData.js";
+import { TextField } from "./TextField.js"
 
 const paragraphYOffsetOnMultiline: number = 10, paragraphYOffsetOnSingleline: number = 2;
 const shapeContentOffsetX: number = 25, summaryContentsYOffset: number = 13;
@@ -16,43 +17,14 @@ class WindowSectionElements {
     public titleRootElement: HTMLDivElement | null = null;
 }
 
-class TextFieldElements {
-    public expressionTextField: HTMLDivElement | null = null;
-    public hiddenTextField: HTMLTextAreaElement | null = null;
-    public contentsParent: HTMLDivElement | null = null;
-    public elementData: WindowElementData = new WindowElementData();
-
-    public defaultTextContainer: HTMLSpanElement | null = null;
-    public regularTextContainer: HTMLSpanElement | null = null;
-
-    private fieldText: string = "";
-
-    public OnKeyTyped(keyboardEvent: KeyboardEvent) {
-        if (this.regularTextContainer === null) return;
-
-        this.HandleKeyboardEvent(keyboardEvent);
-        this.regularTextContainer.textContent = this.fieldText;
-        let isContentEmpty: boolean = this.fieldText.length === 0;
-        Utils.SetProperty(this.defaultTextContainer, "display", isContentEmpty ? "inline" : "none");
-    }
-
-    private HandleKeyboardEvent(keyboardEvent: KeyboardEvent) {
-        let keyAsStr: string = keyboardEvent.key;
-        let isKeyGlyph: boolean = keyAsStr.length === 1 && !keyboardEvent.ctrlKey && !keyboardEvent.altKey && !keyboardEvent.metaKey;
-        if (isKeyGlyph) { this.fieldText += keyAsStr; return; }
-        
-        switch (keyAsStr) {
-            case "Backspace": this.fieldText = Utils.RemoveLast(this.fieldText); break;
-        }
-    }
-}
+const textFieldHeight: number = 115;
 
 export class WindowGenerationManager {
     private owner: VirtualWindow | null = null;
     private summaryShape: RenderedShape | null = null;
     private summaryContainer: HTMLDivElement | null = null;
     private windowSections: WindowSectionElements[] = [];
-    private textFields: TextFieldElements[] = [];
+    private textFields: TextField[] = [];
 
     public constructor(ownerRef: VirtualWindow) { this.owner = ownerRef; }
     
@@ -124,21 +96,10 @@ export class WindowGenerationManager {
         }
     }
 
-    private CreateTextField(elementData: WindowElementData, sectionContents: HTMLDivElement) {
-        let textFieldElements: TextFieldElements = new TextFieldElements();
+    private CreateTextField(elementData: WindowElementData, textFieldParent: HTMLDivElement) {
+        let textFieldElements: TextField = new TextField(elementData, textFieldParent);
         this.textFields.push(textFieldElements);
-        let defaultFieldText: string = elementData.Get(WindowElementAttribute.Default);
-
-        textFieldElements.expressionTextField = Utils.CreateDiv("ExpressionTextField", sectionContents);
-        textFieldElements.hiddenTextField = Utils.CreateElement("textarea", "HiddenTextField", sectionContents) as HTMLTextAreaElement;
-        textFieldElements.defaultTextContainer = Utils.CreateElement("span", "TextFieldDefault", textFieldElements.expressionTextField) as HTMLSpanElement;
-        textFieldElements.regularTextContainer = Utils.CreateElement("span", "", textFieldElements.expressionTextField) as HTMLSpanElement;
-        textFieldElements.defaultTextContainer.textContent = defaultFieldText;
-
-        textFieldElements.contentsParent = sectionContents;
-        textFieldElements.elementData = elementData;
-
-        textFieldElements.hiddenTextField.addEventListener("keydown", (event: KeyboardEvent) => { textFieldElements.OnKeyTyped(event); });
+        textFieldElements.OnUpdate();
     }
 
     private GetSummaryContentElements(sectionContents: HTMLDivElement, offsetX: number): HTMLDivElement {
@@ -255,9 +216,10 @@ export class WindowGenerationManager {
         let textFieldXOffset: number = -distFromLeftEdge * 2 - fieldAdditionGapWidth * 2;
 
         for (let currentTextField of this.textFields) {
-            let textFieldSize: Utils.Vec2 = new Utils.Vec2(windowSize.x + textFieldXOffset, 50);
+            let textFieldSize: Utils.Vec2 = new Utils.Vec2(windowSize.x + textFieldXOffset, textFieldHeight);
             Utils.SetVectorPropertyPX(currentTextField.expressionTextField, "--field-size", textFieldSize);
             Utils.SetVectorPropertyPX(currentTextField.hiddenTextField, "--field-size", textFieldSize);
+            currentTextField.SetCaretPosition();
         }
     }
 
