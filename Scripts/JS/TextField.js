@@ -5,6 +5,27 @@ import { ShapeContent } from "./RendererSharedTypes.js";
 const caretVisibilityDuration = 1;
 const msSinceTypedForVisibleCaret = 150;
 const clipboardKeysArr = ["c", "v", "x"];
+class TextFieldLineInfo {
+    lineAsStr = "";
+    lineWidth = 0;
+    Reset() {
+        this.lineAsStr = "";
+        this.lineWidth = 0;
+    }
+}
+class TextFieldTextDisplayInfo {
+    fontFamily = "";
+    fontSize = "";
+    maximumLineWidth = 0;
+    singleSpaceWidth = 0;
+    constructor(textField) {
+        this.fontFamily = Utils.GetFromRoot("--expression-field-font-family");
+        this.fontSize = Utils.GetFromRoot("--expression-field-font-size");
+        this.maximumLineWidth = textField.GetTextFieldMaximumWidth();
+        this.singleSpaceWidth = MeasureTextSize(new ShapeContent(' '), this.fontSize, this.fontFamily).x;
+    }
+}
+const selectedSectionIndex = 1;
 export class TextField {
     expressionTextField = null;
     hiddenTextField = null;
@@ -17,6 +38,7 @@ export class TextField {
     isSelecting = false;
     selectionStartIndex = 0;
     selectionEndIndex = 0;
+    textSplitByLines = [];
     constructor(fieldElementData, fieldParent) {
         this.SetupFieldElements(fieldElementData, fieldParent);
         this.SetupTextFieldEvents();
@@ -32,7 +54,7 @@ export class TextField {
             return;
         let isContentEmpty = this.fieldText.length === 0;
         Utils.SetProperty(this.defaultTextContainer, "display", isContentEmpty ? "inline" : "none");
-        this.HandleFieldContentElements();
+        this.UpdateFieldContentElements();
         this.SetCaretPosition();
         this.timeOnLastType = performance.now();
     }
@@ -76,13 +98,26 @@ export class TextField {
             event.clipboardData?.setData("text/plain", copiedText);
     }
     SetCaretPosition() {
-        let textUpToCaret = this.fieldText.slice(0, this.caretPosition);
-        let contentUpToCaret = new ShapeContent(textUpToCaret);
-        let expressionFieldFontFamily = Utils.GetFromRoot("--expression-field-font-family"), expressionFieldFontSize = Utils.GetFromRoot("--expression-field-font-size");
-        let fullTextWidth = MeasureTextSize(contentUpToCaret, expressionFieldFontSize, expressionFieldFontFamily).x;
-        let expressionFieldMaxWidth = Utils.GetPropertyPX(this.expressionTextField, "--field-size-x") - Utils.GetFromRootPX("--expression-field-min-dist-from-edge");
-        let caretPos = new Utils.Vec2(fullTextWidth, 0);
-        Utils.SetVectorPropertyPX(this.textCaretElement, "--caret-pos", caretPos);
+        let textDisplayInfo = new TextFieldTextDisplayInfo(this);
+        let parsedCharacterCount = 0;
+        let caretPosPX = new Utils.Vec2(0, 0);
+        let textLineHeight = Utils.GetFromRootPX("--expression-field-line-height");
+        for (let i = 0; i < this.textSplitByLines.length; i++) {
+            let currentLine = this.textSplitByLines[i];
+            let charCountAfterCurrentLine = parsedCharacterCount + currentLine.length;
+            let isCaretInCurrentLine = this.caretPosition >= parsedCharacterCount && this.caretPosition <= charCountAfterCurrentLine;
+            if (!isCaretInCurrentLine) {
+                parsedCharacterCount = charCountAfterCurrentLine;
+                continue;
+            }
+            let relativeSelectedIndex = this.caretPosition - parsedCharacterCount;
+            let lineSectionUpToSelectedChar = currentLine.slice(0, relativeSelectedIndex);
+            let sectionUpToSelectedAsContent = new ShapeContent(lineSectionUpToSelectedChar);
+            caretPosPX.x = MeasureTextSize(sectionUpToSelectedAsContent, textDisplayInfo.fontSize, textDisplayInfo.fontFamily).x;
+            caretPosPX.y = textLineHeight * i;
+            break;
+        }
+        Utils.SetVectorPropertyPX(this.textCaretElement, "--caret-pos", caretPosPX);
     }
     async HandleKeyboardEvent(keyboardEvent) {
         let keyAsStr = keyboardEvent.key;
@@ -109,10 +144,7 @@ export class TextField {
             case "Delete":
                 this.HandleDeletionKeyPress(false);
                 return;
-            case "Enter":
-                this.fieldText = Utils.InsertStr(this.fieldText, this.caretPosition, '\n');
-                this.MoveCaret(1);
-                return;
+            //case "Enter": this.fieldText = Utils.InsertStr(this.fieldText, this.caretPosition, '\n'); this.MoveCaret(1); return;
             case "ArrowLeft":
                 this.HandleHorizontalArrowKeyPress(true, keyboardEvent.shiftKey);
                 return;
@@ -155,19 +187,111 @@ export class TextField {
             selectingRange = Utils.Vec2.Zero();
         return selectingRange;
     }
-    HandleFieldContentElements() {
+    UpdateFieldContentElements() {
         if (this.regularTextContainer === null)
             return;
         this.regularTextContainer.replaceChildren();
-        let selectingRange = this.GetSelectingRange();
-        let textPrecedingSelection = this.fieldText.slice(0, selectingRange.x), selectedText = this.fieldText.slice(selectingRange.x, selectingRange.y), textSucceedingSelection = this.fieldText.slice(selectingRange.y);
-        let isSelectingAnyText = this.isSelecting && selectedText.length > 0;
-        if (textPrecedingSelection.length > 0)
-            Utils.CreateElement("span", "", this.regularTextContainer).textContent = textPrecedingSelection;
-        if (isSelectingAnyText)
-            Utils.CreateElement("span", "ExpressionFieldSelectedText", this.regularTextContainer).textContent = selectedText;
-        if (textSucceedingSelection.length > 0)
-            Utils.CreateElement("span", "", this.regularTextContainer).textContent = textSucceedingSelection;
+        this.UpdateTextSplitByLines();
+        let selectionRange = this.GetSelectingRange();
+        let charactersAppended = 0;
+        for (let currentLineStr of this.textSplitByLines) {
+            let currentLineElement = Utils.CreateDiv("ExpressionFieldLine", this.regularTextContainer);
+            let relativeStartIndex = selectionRange.x - charactersAppended, relativeEndIndex = selectionRange.y - charactersAppended;
+            let boundedStartIndex = Utils.Clamp(relativeStartIndex, 0, currentLineStr.length), boundedEndIndex = Utils.Clamp(relativeEndIndex, 0, currentLineStr.length);
+            let currentLineSections = [
+                currentLineStr.slice(0, boundedStartIndex),
+                currentLineStr.slice(boundedStartIndex, boundedEndIndex),
+                currentLineStr.slice(boundedEndIndex)
+            ];
+            if (!this.isSelecting)
+                currentLineSections = [currentLineStr];
+            for (let i = 0; i < currentLineSections.length; i++) {
+                let currentSectionStr = currentLineSections[i];
+                if (currentSectionStr.length === 0)
+                    continue;
+                let isSelectedSection = i === selectedSectionIndex;
+                let currentSectionClass = isSelectedSection ? "ExpressionFieldSelectedText" : "";
+                let currentSectionElement = Utils.CreateElement("span", currentSectionClass, currentLineElement);
+                currentSectionElement.textContent = currentSectionStr;
+            }
+            charactersAppended += currentLineStr.length;
+        }
+    }
+    UpdateTextSplitByLines() {
+        if (this.expressionTextField === null)
+            return;
+        this.textSplitByLines.length = 0;
+        let textSplitBySpacesArr = Utils.SplitBySpace(this.fieldText);
+        let latestLineInfo = new TextFieldLineInfo();
+        for (let currentSegment of textSplitBySpacesArr) {
+            if (currentSegment.isNewline) {
+                this.textSplitByLines.push(latestLineInfo.lineAsStr);
+                latestLineInfo = new TextFieldLineInfo();
+                continue;
+            }
+            this.ParseSegmentContentOnLineSplitUpdate(currentSegment.segmentContents, latestLineInfo);
+            this.ParseSegmentSpacesOnLineSplitUpdate(currentSegment.succedingSpaceCount, latestLineInfo);
+        }
+        let appendLastLine = latestLineInfo.lineAsStr.length > 0 || textSplitBySpacesArr.length > 0 && textSplitBySpacesArr[textSplitBySpacesArr.length - 1].isNewline;
+        if (appendLastLine)
+            this.textSplitByLines.push(latestLineInfo.lineAsStr);
+    }
+    ParseSegmentContentOnLineSplitUpdate(segmentContents, latestLineInfo) {
+        let textDisplayInfo = new TextFieldTextDisplayInfo(this);
+        let textAsShapeContent = new ShapeContent(segmentContents);
+        let currentSegmentWidth = MeasureTextSize(textAsShapeContent, textDisplayInfo.fontSize, textDisplayInfo.fontFamily).x;
+        let lineWidthAfterAppendingContents = latestLineInfo.lineWidth + currentSegmentWidth;
+        let hasExceededLineWidth = lineWidthAfterAppendingContents > textDisplayInfo.maximumLineWidth;
+        if (!hasExceededLineWidth) {
+            latestLineInfo.lineAsStr += segmentContents;
+            latestLineInfo.lineWidth = lineWidthAfterAppendingContents;
+            return;
+        }
+        let isMultilineSegment = currentSegmentWidth >= textDisplayInfo.maximumLineWidth;
+        if (!isMultilineSegment) {
+            this.textSplitByLines.push(latestLineInfo.lineAsStr);
+            latestLineInfo.lineWidth = 0;
+            latestLineInfo.lineAsStr = segmentContents;
+            return;
+        }
+        if (isMultilineSegment)
+            this.ParseMultilineSegmentOnLineSplitUpdate(segmentContents, latestLineInfo);
+    }
+    ParseMultilineSegmentOnLineSplitUpdate(segmentContents, latestLineInfo) {
+        let textDisplayInfo = new TextFieldTextDisplayInfo(this);
+        let appendPreviousLine = latestLineInfo.lineAsStr.length > 0;
+        if (appendPreviousLine) {
+            this.textSplitByLines.push(latestLineInfo.lineAsStr);
+        }
+        latestLineInfo.Reset();
+        for (let ch of segmentContents) {
+            latestLineInfo.lineAsStr += ch;
+            latestLineInfo.lineWidth = MeasureTextSize(new ShapeContent(latestLineInfo.lineAsStr), textDisplayInfo.fontSize, textDisplayInfo.fontFamily).x;
+            let exceededLineBounds = latestLineInfo.lineWidth > textDisplayInfo.maximumLineWidth;
+            if (!exceededLineBounds)
+                continue;
+            this.textSplitByLines.push(latestLineInfo.lineAsStr);
+            latestLineInfo.Reset();
+        }
+    }
+    ParseSegmentSpacesOnLineSplitUpdate(segmentSpaceCount, latestLineInfo) {
+        let textDisplayInfo = new TextFieldTextDisplayInfo(this);
+        let remainingWidthToLineEnd = textDisplayInfo.maximumLineWidth - latestLineInfo.lineWidth;
+        let maxSpacesInCurrentLine = Math.floor(remainingWidthToLineEnd / textDisplayInfo.singleSpaceWidth), maxSpacesInAnyLine = Math.floor(textDisplayInfo.maximumLineWidth / textDisplayInfo.singleSpaceWidth);
+        let addedSpacesCountToCurrentLine = Math.min(segmentSpaceCount, maxSpacesInCurrentLine);
+        latestLineInfo.lineAsStr += Utils.MultiplyStr(' ', addedSpacesCountToCurrentLine);
+        let laterAddedSpacesCount = segmentSpaceCount - addedSpacesCountToCurrentLine;
+        while (laterAddedSpacesCount > 0) {
+            this.textSplitByLines.push(latestLineInfo.lineAsStr);
+            let spacesAddedThisLine = Math.min(laterAddedSpacesCount, maxSpacesInAnyLine);
+            latestLineInfo.lineAsStr = Utils.MultiplyStr(' ', spacesAddedThisLine);
+            latestLineInfo.lineWidth = textDisplayInfo.singleSpaceWidth * spacesAddedThisLine;
+            laterAddedSpacesCount -= spacesAddedThisLine;
+        }
+    }
+    GetTextFieldMaximumWidth() {
+        let textFieldWidth = Utils.GetPropertyPX(this.expressionTextField, "width"), maxDistFromRightEdge = Utils.GetFromRootPX("--expression-field-min-dist-from-edge"), textMaximumWidth = textFieldWidth - maxDistFromRightEdge;
+        return textMaximumWidth;
     }
     OnFocusEvent(focusGrabbed) { Utils.SetProperty(this.textCaretElement, "--caret-visibility", focusGrabbed ? "visible" : "hidden"); }
     HandleHorizontalArrowKeyPress(isLeftArrow, isShiftPressed) {

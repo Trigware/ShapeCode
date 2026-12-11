@@ -220,6 +220,7 @@ export class WindowGenerationManager {
             Utils.SetVectorPropertyPX(currentTextField.expressionTextField, "--field-size", textFieldSize);
             Utils.SetVectorPropertyPX(currentTextField.hiddenTextField, "--field-size", textFieldSize);
             currentTextField.SetCaretPosition();
+            currentTextField.UpdateFieldContentElements();
         }
     }
 

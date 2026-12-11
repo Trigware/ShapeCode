@@ -34,6 +34,7 @@
     --text-field-padding-x: 4px; --text-field-padding-y: 2px;
     --text-field-focus-transition-duration: 0.4s;
     --expression-field-min-dist-from-edge: 15px;
+    --expression-field-line-height: 16px;
 }
 
 .AbsolutePlane {
@@ -375,8 +376,12 @@
     translate: var(--caret-pos-x) calc(var(--caret-pos-y) + 1px);
 }
 
-.ExpressionFieldTextContainer {
-    width: calc(100% - var(--expression-field-min-dist-from-edge));
+.ExpressionFieldTextContainer span {
+    white-space: pre;
+}
+
+.ExpressionFieldLine {
+    height: var(--expression-field-line-height);
 }
 
 .ExpressionFieldSelectedText {
