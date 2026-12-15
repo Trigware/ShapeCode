@@ -465,47 +465,16 @@ export function RemoveStr(inputStr, charIndex, removedLength = 1) {
 export function InsertStr(inputStr, charIndex, replacementStr) {
     return inputStr.slice(0, charIndex) + replacementStr + inputStr.slice(charIndex);
 }
-export class SpaceSplitSegment {
-    succedingSpaceCount = 0;
-    segmentContents = "";
-    isNewline = false;
-    static NewlineSegment() {
-        let resultSegment = new SpaceSplitSegment();
-        resultSegment.isNewline = true;
-        return resultSegment;
-    }
-    IsEmpty() {
-        return !this.isNewline && this.segmentContents.length === 0 && this.succedingSpaceCount === 0;
-    }
-}
-export function SplitBySpace(inputStr) {
-    let splitSegmentArr = [];
-    let currentSplitSegment = new SpaceSplitSegment();
-    for (let ch of inputStr) {
-        let isSpace = ch === ' ', isNewline = ch === '\n';
-        if (isSpace) {
-            currentSplitSegment.succedingSpaceCount++;
-            continue;
-        }
-        let addSplitSegment = currentSplitSegment.succedingSpaceCount > 0 || isNewline;
-        if (addSplitSegment) {
-            splitSegmentArr.push(currentSplitSegment);
-            currentSplitSegment = new SpaceSplitSegment();
-        }
-        if (isNewline) {
-            splitSegmentArr.push(SpaceSplitSegment.NewlineSegment());
-            continue;
-        }
-        currentSplitSegment.segmentContents += ch;
-    }
-    if (!currentSplitSegment.IsEmpty())
-        splitSegmentArr.push(currentSplitSegment);
-    return splitSegmentArr;
-}
 export function MultiplyStr(inputStr, timesMultipled) {
     let resultStr = "";
     for (let i = 0; i < timesMultipled; i++)
         resultStr += inputStr;
     return resultStr;
+}
+export function GetRelativeMousePos(element) {
+    let globalMousePos = activeMouse.GetPosition();
+    let elementRect = element.getBoundingClientRect();
+    let elementGlobalPos = new Vec2(elementRect.x, elementRect.y), elementRelativePos = globalMousePos.Minus(elementGlobalPos.x, elementGlobalPos.y);
+    return elementRelativePos;
 }
 OnStart();

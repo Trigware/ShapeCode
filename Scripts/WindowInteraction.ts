@@ -22,7 +22,7 @@ let cursorModeMap: Map<WindowResizeSide, string> = new Map([
 
 const windowIconPath: string = "Assets/SaveFile.png";
 const borderInteractSize: number = 5;
-const windowSpawnSizeMultiplier: number = 0.5, maximumInitAspectRatio: number = 1.4;
+const windowSpawnSizeMultiplier: number = 0.5, maximumInitAspectRatio: number = 0.6;
 
 const collapseButtonAnimationDurationMiliseconds: number = 300;
 

@@ -23,7 +23,7 @@ let cursorModeMap = new Map([
 ]);
 const windowIconPath = "Assets/SaveFile.png";
 const borderInteractSize = 5;
-const windowSpawnSizeMultiplier = 0.5, maximumInitAspectRatio = 1.4;
+const windowSpawnSizeMultiplier = 0.5, maximumInitAspectRatio = 0.6;
 const collapseButtonAnimationDurationMiliseconds = 300;
 let headerSection = document.getElementById("HeaderSection");
 let absolutePlane = document.getElementById("AbsolutePlane");

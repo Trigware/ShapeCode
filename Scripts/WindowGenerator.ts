@@ -9,6 +9,7 @@ import { TextField } from "./TextField.js"
 const paragraphYOffsetOnMultiline: number = 10, paragraphYOffsetOnSingleline: number = 2;
 const shapeContentOffsetX: number = 25, summaryContentsYOffset: number = 13;
 const summarySectionHeight: number = 12, summaryTitleYOffset = 15, additionalSectionYOffset: number = 16;
+const textFieldHeight: number = 115;
 
 class WindowSectionElements {
     public sectionRoot: HTMLDivElement | null = null;
@@ -16,8 +17,6 @@ class WindowSectionElements {
     public branchRoot: HTMLDivElement | null = null;
     public titleRootElement: HTMLDivElement | null = null;
 }
-
-const textFieldHeight: number = 115;
 
 export class WindowGenerationManager {
     private owner: VirtualWindow | null = null;
@@ -217,9 +216,10 @@ export class WindowGenerationManager {
 
         for (let currentTextField of this.textFields) {
             let textFieldSize: Utils.Vec2 = new Utils.Vec2(windowSize.x + textFieldXOffset, textFieldHeight);
-            Utils.SetVectorPropertyPX(currentTextField.expressionTextField, "--field-size", textFieldSize);
-            Utils.SetVectorPropertyPX(currentTextField.hiddenTextField, "--field-size", textFieldSize);
-            currentTextField.SetCaretPosition();
+            let textFieldElements: (HTMLElement | null)[] = [currentTextField.expressionTextField, currentTextField.hiddenTextField, currentTextField.textScrollBarContainer];
+            for (let currentElement of textFieldElements) Utils.SetVectorPropertyPX(currentElement, "--field-size", textFieldSize);
+
+            currentTextField.SetCaretPositionPX();
             currentTextField.UpdateFieldContentElements();
         }
     }

@@ -7,13 +7,13 @@ import { TextField } from "./TextField.js";
 const paragraphYOffsetOnMultiline = 10, paragraphYOffsetOnSingleline = 2;
 const shapeContentOffsetX = 25, summaryContentsYOffset = 13;
 const summarySectionHeight = 12, summaryTitleYOffset = 15, additionalSectionYOffset = 16;
+const textFieldHeight = 115;
 class WindowSectionElements {
     sectionRoot = null;
     sectionContents = null;
     branchRoot = null;
     titleRootElement = null;
 }
-const textFieldHeight = 115;
 export class WindowGenerationManager {
     owner = null;
     summaryShape = null;
@@ -192,9 +192,10 @@ export class WindowGenerationManager {
         let textFieldXOffset = -distFromLeftEdge * 2 - fieldAdditionGapWidth * 2;
         for (let currentTextField of this.textFields) {
             let textFieldSize = new Utils.Vec2(windowSize.x + textFieldXOffset, textFieldHeight);
-            Utils.SetVectorPropertyPX(currentTextField.expressionTextField, "--field-size", textFieldSize);
-            Utils.SetVectorPropertyPX(currentTextField.hiddenTextField, "--field-size", textFieldSize);
-            currentTextField.SetCaretPosition();
+            let textFieldElements = [currentTextField.expressionTextField, currentTextField.hiddenTextField, currentTextField.textScrollBarContainer];
+            for (let currentElement of textFieldElements)
+                Utils.SetVectorPropertyPX(currentElement, "--field-size", textFieldSize);
+            currentTextField.SetCaretPositionPX();
             currentTextField.UpdateFieldContentElements();
         }
     }

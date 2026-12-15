@@ -527,45 +527,18 @@ export function InsertStr(inputStr: string, charIndex: number, replacementStr: s
     return inputStr.slice(0, charIndex) + replacementStr + inputStr.slice(charIndex);
 }
 
-export class SpaceSplitSegment {
-    public succedingSpaceCount: number = 0;
-    public segmentContents: string = "";
-    public isNewline: boolean = false;
-
-    public static NewlineSegment(): SpaceSplitSegment {
-        let resultSegment: SpaceSplitSegment = new SpaceSplitSegment();
-        resultSegment.isNewline = true;
-        return resultSegment;
-    }
-
-    public IsEmpty(): boolean {
-        return !this.isNewline && this.segmentContents.length === 0 && this.succedingSpaceCount === 0;
-    }
-}
-
-export function SplitBySpace(inputStr: string): SpaceSplitSegment[] {
-    let splitSegmentArr: SpaceSplitSegment[] = [];
-    let currentSplitSegment: SpaceSplitSegment = new SpaceSplitSegment();
-
-    for (let ch of inputStr) {
-        let isSpace: boolean = ch === ' ', isNewline: boolean = ch === '\n';
-        if (isSpace) { currentSplitSegment.succedingSpaceCount++; continue; }
-        
-        let addSplitSegment: boolean = currentSplitSegment.succedingSpaceCount > 0 || isNewline;
-        if (addSplitSegment) { splitSegmentArr.push(currentSplitSegment); currentSplitSegment = new SpaceSplitSegment(); }
-        if (isNewline) { splitSegmentArr.push(SpaceSplitSegment.NewlineSegment()); continue; }
-
-        currentSplitSegment.segmentContents += ch;
-    }
-
-    if (!currentSplitSegment.IsEmpty()) splitSegmentArr.push(currentSplitSegment);
-    return splitSegmentArr;
-}
-
 export function MultiplyStr(inputStr: string, timesMultipled: number): string {
     let resultStr: string = "";
     for (let i: number = 0; i < timesMultipled; i++) resultStr += inputStr;
     return resultStr;
+}
+
+export function GetRelativeMousePos(element: HTMLElement): Vec2 {
+    let globalMousePos: Vec2 = activeMouse.GetPosition();
+    let elementRect: DOMRect = element.getBoundingClientRect();
+    let elementGlobalPos: Vec2 = new Vec2(elementRect.x, elementRect.y),
+        elementRelativePos: Vec2 = globalMousePos.Minus(elementGlobalPos.x, elementGlobalPos.y);
+    return elementRelativePos;
 }
 
 OnStart();
