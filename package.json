@@ -9,6 +9,7 @@
 
   "scripts": {
     "dev": "py Scripts/Python/ImportMapGen.py && tsc",
-    "install": "py -m pip install beautifulsoup4"
+    "install": "py -m pip install beautifulsoup4",
+    "cloc": "cloc . --exclude-dir=Generated,.github,.vscode --not-match-f=\"^(package\\.json|README\\.md|tsconfig\\.json)$\""
   }
 }

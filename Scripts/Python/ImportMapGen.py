@@ -23,13 +23,12 @@ type ImportMap = dict[str, dict[str, str]]
 
 def main() -> None:
     try:
-        import_map_json: ImportMap = generate_import_map()
-        generate_import_map_to_html_documents(import_map_json)
+        generate_import_map_to_html_documents()
     except ImportMapError as exception:
         if (len(exception.args) >= 1): print_err(f"{ANSI_CODE_BOLD}{exception.args[0]}")
         print_err(f"{ANSI_CODE_ITALIC}Unable to generate import map from tsconfig.json!")
 
-def generate_import_map() -> ImportMap:
+def generate_import_map(html_path: Path) -> ImportMap:
     try:
         config_contents: str = TS_CONFIG_PATH.read_text()
         config_json_root: object = json.loads(config_contents)
@@ -38,7 +37,7 @@ def generate_import_map() -> ImportMap:
         paths_json_dict: dict = get_json_object(config_json_root, TS_CONFIG_PATHS_KEY_LOCATION, dict)
         root_dir_str: str = get_json_object(config_json_root, TS_CONFIG_ROOT_DIR_LOCATION, str)
         out_dir_str: str = get_json_object(config_json_root, TS_CONFIG_OUT_DIR_LOCATION, str)
-        import_map_json: ImportMap = create_import_map_json(paths_json_dict, root_dir_str, out_dir_str)
+        import_map_json: ImportMap = create_import_map_json(paths_json_dict, root_dir_str, out_dir_str, html_path)
         return import_map_json
 
     except FileNotFoundError: raise ImportMapError("TypeScript configuration file is not present!")
@@ -68,9 +67,10 @@ def get_json_object[T](config_json_root: dict, json_path: Path, intended_type: t
 
     raise ImportMapError("Cannot get the json object based on an empty path!")
 
-def create_import_map_json(paths_object: dict[str, object], root_dir: str, out_dir: str) -> ImportMap:
+def create_import_map_json(paths_object: dict[str, object], root_dir: str, out_dir: str, html_path: Path) -> ImportMap:
     direct_import_map: dict[str, str] = {}
     result_json: ImportMap = {"imports": direct_import_map}
+    relative_document_path: Path = html_path.relative_to(PROJECT_ROOT).parent
 
     for current_key in paths_object.keys():
         current_dict_value = paths_object[current_key]
@@ -80,7 +80,7 @@ def create_import_map_json(paths_object: dict[str, object], root_dir: str, out_d
         if not isinstance(aliased_path, str):
             raise ImportMapError("The value of a path alias must be a string!")
 
-        import_map_alias_path: str = translate_config_alias_path(aliased_path, root_dir, out_dir)
+        import_map_alias_path: str = translate_config_alias_path(aliased_path, root_dir, out_dir, relative_document_path)
         does_key_end_in_wildcard: bool = current_key.endswith('*')
         if does_key_end_in_wildcard: current_key = current_key[:len(current_key) - 1]
         direct_import_map[current_key] = import_map_alias_path
@@ -90,24 +90,25 @@ def create_import_map_json(paths_object: dict[str, object], root_dir: str, out_d
 TYPESCRIPT_FILE_EXTENSION: str = ".ts"
 JAVASCRIPT_FILE_EXTENSION: str = ".js"
 
-def translate_config_alias_path(config_alias_path: str, root_dir: str, out_dir: str) -> str:
-    starts_with_root_dir: bool = config_alias_path.startswith(root_dir)
-    if not starts_with_root_dir: raise ImportMapError("")
+def translate_config_alias_path(config_alias_path: str, root_dir: str, out_dir: str, relative_document_path: Path) -> str:
+    starts_with_current_dir: bool = config_alias_path.startswith(root_dir)
+    if not starts_with_current_dir: raise ImportMapError("The path in tsconfig.json must start with the root directory!")
 
     config_alias_path = config_alias_path.replace(root_dir, out_dir, 1)
-    starts_with_dot: bool = config_alias_path.startswith('.')
-    if starts_with_dot: config_alias_path = config_alias_path.removeprefix('.')
-
     is_path_directory: bool = config_alias_path.endswith("/*")
     is_path_typescript_file: bool = config_alias_path.endswith(TYPESCRIPT_FILE_EXTENSION)
+
     if is_path_directory: config_alias_path = config_alias_path.removesuffix('*')
     if is_path_typescript_file:
         config_alias_path = config_alias_path[0 : len(config_alias_path) - len(TYPESCRIPT_FILE_EXTENSION)]
         config_alias_path += JAVASCRIPT_FILE_EXTENSION
 
+    path_start_index: int = config_alias_path.find('/')
+    actual_path: str = config_alias_path[path_start_index + 1 : len(config_alias_path)]
+    config_alias_path = "./" + "../" * len(relative_document_path.parts) + actual_path
     return config_alias_path
 
-def generate_import_map_to_html_documents(import_map_json: ImportMap) -> None:
+def generate_import_map_to_html_documents() -> None:
     html_documents_paths: list[Path] = [html_path for html_path in PROJECT_ROOT.rglob("*.html")]
     for html_path in html_documents_paths:
         html_document_contents: str = html_path.read_text()
@@ -115,6 +116,7 @@ def generate_import_map_to_html_documents(import_map_json: ImportMap) -> None:
         html_head_element = soup.find("head")
         if html_head_element is None: continue
 
+        import_map_json: ImportMap = generate_import_map(html_path)
         head_descendants: list = list(html_head_element.descendants)
         delete_all_import_maps(head_descendants)
         place_import_map_tag(html_head_element, import_map_json, soup)
