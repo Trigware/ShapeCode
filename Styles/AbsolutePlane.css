@@ -33,7 +33,7 @@
     --text-field-border-width: 1px;
     --text-field-padding-x: 4px; --text-field-padding-y: 2px;
     --text-field-focus-transition-duration: 0.4s;
-    --expression-field-min-dist-from-edge: 25px;
+    --expression-field-min-dist-from-edge: 15px;
     --expression-field-line-height: 16px;
     --expression-field-border-size: 1px;
 }
@@ -341,6 +341,7 @@
     white-space: pre-wrap;
     
     overflow-wrap: break-word;
+    overflow-y: hidden;
     border-radius: 6px;
     opacity: 1;
 
@@ -376,13 +377,19 @@
     translate: var(--caret-pos-x) calc(var(--caret-pos-y) + 1px);
 }
 
-.ExpressionFieldTextContainer span {
+.ExpressionFieldTextContainer {
+    --text-offset: 0;
+    translate: 0 calc(var(--expression-field-line-height) * var(--text-offset) * -1);
+}
+
+.ExpressionFieldLine {
+    height: var(--expression-field-line-height);
     white-space: pre;
 }
 
 .TextFieldScrollBarContainer {
     --field-size-x: 0px; --field-size-y: 0px;
-    --scroll-bar-width-portion: 0.6; --scroll-bar-height-change: 4px;
+    --scroll-bar-width-portion: 0.75; --scroll-bar-height-change: 4px;
     --scroll-bar-actual-width: calc(var(--expression-field-min-dist-from-edge) * var(--scroll-bar-width-portion));
     --container-height: calc(var(--field-size-y) - var(--scroll-bar-height-change));
 
@@ -399,29 +406,27 @@
 }
 
 .TextFieldScrollBar {
-    --margin-size: 3px;
+    --margin-size: 2px;
     --visible-text-portion: 1;
     --scroll-bar-pos: 0;
     --scroll-bar-height: calc(var(--container-height) * var(--visible-text-portion) - var(--margin-size) * 2);
+    --color-transition-value: 0;
 
-    background-color: #a8a8a8;
-    border-radius: 3px;
+    background-color: color-mix(in oklab,
+        #a8a8a8 calc((1 - var(--color-transition-value)) * 100%),
+        #888888 calc(var(--color-transition-value) * 100%)
+    );
+    
+    border-radius: 6px;
     width: calc(100% - var(--margin-size) * 2); height: var(--scroll-bar-height);
     margin: var(--margin-size);
 
-    transition: background-color 0.3s ease;
     translate: 0 calc(var(--container-height) * (1 - var(--visible-text-portion)) * var(--scroll-bar-pos));
 }
 
-.TextFieldScrollBar:hover {
-    background-color: #888888;
-}
-
-.ExpressionFieldLine {
-    height: var(--expression-field-line-height);
-}
-
 .ExpressionFieldSelectedText {
+    display: inline-block;
     background-color: #0078D7;
     color: #dddddd;
+    height: calc(100% + 2px);
 }

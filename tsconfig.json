@@ -1,11 +1,20 @@
 {
   "compilerOptions": {
-        "target": "ES2022",
-        "module": "ES2022",
-        "moduleResolution": "bundler",
-        "strict": true,
-        "rootDir": "./Scripts",
-        "outDir": "./Scripts/JS"
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "rootDir": "./Scripts/TypeScript",
+    "outDir": "./Scripts/Generated/JavaScript",
+    "paths": {
+      "@Utils": ["./Scripts/TypeScript/Utils.ts"],
+      "@Root/*": ["./Scripts/TypeScript/*"],
+      "@RenderCore/*": ["./Scripts/TypeScript/Rendering/Generic/*"],
+      "@RenderNode/*": ["./Scripts/TypeScript/Rendering/Nodes/*"],
+      "@Interact/*": ["./Scripts/TypeScript/Editor Interaction/*"],
+      "@Windows/*": ["./Scripts/TypeScript/Virtual Window/*"],
+      "@Field/*": ["./Scripts/TypeScript/Virtual Window/Text Field/*"]
+    }
   },
   "include": ["Scripts/**/*.ts"]
 }

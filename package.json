@@ -1,0 +1,14 @@
+{
+  "name": "ShapeCode",
+  "description": "Development Diagram Editor for schools as an alternative to Flowgorithm with new visualization, UX and educational features.",
+  "type": "commonjs",
+
+  "repository": { "type": "git", "url": "git+https://github.com/Trigware/ShapeCode.git" },
+  "bugs": { "url": "https://github.com/Trigware/ShapeCode/issues" },
+  "homepage": "https://github.com/Trigware/ShapeCode#readme",
+
+  "scripts": {
+    "dev": "py Scripts/Python/ImportMapGen.py && tsc",
+    "install": "py -m pip install beautifulsoup4"
+  }
+}
