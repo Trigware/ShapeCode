@@ -8,9 +8,11 @@ const caretAnimationDuration: number = 1, durationThresholdForTyping: number = 0
 const selectedLineSegmentIndex: number = 1;
 const minimumScrollBarHeight: number = 0.1;
 const secondsUntilScrollBarColorLerpFinished: number = 0.5;
+const scrollingMagnitude: number = 0.6;
+const textFieldDefaultLineCount: number = 7;
 
 export class TextField {
-    public expressionTextField: HTMLDivElement | null = null;
+    public customTextField: HTMLDivElement | null = null;
     public hiddenTextField: HTMLTextAreaElement | null = null;
     public textScrollBarContainer: HTMLDivElement | null = null;
 
@@ -18,6 +20,7 @@ export class TextField {
     private regularTextContainer: HTMLDivElement | null = null;
     private textCaretElement: HTMLSpanElement | null = null;
     private textScrollBar: HTMLDivElement | null = null;
+    public textFieldParent: HTMLDivElement | null = null;
 
     public fieldText: string = "";
     public caretPosition: number = 0;
@@ -33,27 +36,38 @@ export class TextField {
     private isCaretOutOfBounds: boolean = false;
     public selectionStartIndex: number = 0;
     public cameraYPos: number = 0;
-    private cameraYOffset: number = 0;
+    public cameraYOffset: number = 0;
     private isDisposed: boolean = false;
     private updateCallbackId: number | null = null;
     private startedHoldingScrollBar: boolean = false;
 
-    public constructor(fieldElementData: WindowElementData, fieldParent: HTMLDivElement) {
-        this.SetupFieldElements(fieldElementData, fieldParent);
+    public constructor(fieldElementData: WindowElementData, fieldParent: HTMLDivElement, textFieldPosition: Utils.Vec2) {
+        this.SetupFieldElements(fieldElementData, fieldParent, textFieldPosition);
         this.SetupTextFieldEvents();
     }
 
-    private SetupFieldElements(fieldElementData: WindowElementData, fieldParent: HTMLDivElement) {
-        this.expressionTextField = Utils.CreateDiv("ExpressionTextField", fieldParent);
-        this.hiddenTextField = Utils.CreateElement("textarea", "HiddenTextField", fieldParent) as HTMLTextAreaElement;
-        this.textScrollBarContainer = Utils.CreateDiv("TextFieldScrollBarContainer", fieldParent);
+    private SetupFieldElements(fieldElementData: WindowElementData, fieldParent: HTMLDivElement, textFieldPosition: Utils.Vec2) {
+        this.textFieldParent = Utils.CreateDiv("TextFieldContainer", fieldParent);
+        this.textFieldParent.addEventListener("click", (event: PointerEvent) => { event.preventDefault(); });
+        Utils.SetVectorPropertyPX(this.textFieldParent, "--additional-offset", textFieldPosition);
+
+        let textFieldLineHeight: number = Utils.GetFromRootPX("--text-field-line-height");
+        let textFieldActualHeight: number = textFieldDefaultLineCount * textFieldLineHeight;
+        let textFieldPaddingSize: number = Utils.GetFromRootPX("--text-field-padding-y"),
+            textFieldBorderSize: number = Utils.GetFromRootPX("--text-field-border-size");
+        textFieldActualHeight += textFieldPaddingSize + textFieldBorderSize;
+        Utils.SetPropertyPX(this.textFieldParent, "--field-size-y", textFieldActualHeight);
+
+        this.customTextField = Utils.CreateDiv("CustomTextField", this.textFieldParent);
+        this.hiddenTextField = Utils.CreateElement("textarea", "HiddenTextField", this.textFieldParent) as HTMLTextAreaElement;
+        this.textScrollBarContainer = Utils.CreateDiv("TextFieldScrollBarContainer", this.textFieldParent);
 
         this.textScrollBar = Utils.CreateDiv("TextFieldScrollBar", this.textScrollBarContainer);
-        this.textCaretElement = Utils.CreateElement("span", "ExpressionFieldCaret", this.expressionTextField) as HTMLSpanElement;
+        this.textCaretElement = Utils.CreateElement("span", "TextFieldCaret", this.customTextField) as HTMLSpanElement;
 
         let defaultFieldText: string = fieldElementData.Get(WindowElementAttribute.Default);
-        this.defaultTextContainer = Utils.CreateElement("span", "TextFieldDefault", this.expressionTextField) as HTMLSpanElement;
-        this.regularTextContainer = Utils.CreateDiv("ExpressionFieldTextContainer", this.expressionTextField);
+        this.defaultTextContainer = Utils.CreateElement("span", "TextFieldDefault", this.customTextField) as HTMLSpanElement;
+        this.regularTextContainer = Utils.CreateDiv("CustomFieldLinesContainer", this.customTextField);
         this.defaultTextContainer.textContent = defaultFieldText;
     }
 
@@ -68,7 +82,7 @@ export class TextField {
         this.hiddenTextField.addEventListener("cut", (event: ClipboardEvent) => { this.keyPressManager.CutSelectedText(event); });
 
         this.hiddenTextField.addEventListener("focus", () => { this.isFocused = true; this.timeAtFocused = performance.now(); });
-        this.hiddenTextField.addEventListener("blur", () => { this.isFocused = false; })
+        this.hiddenTextField.addEventListener("blur", () => { this.isFocused = false; this.isSelecting = false; this.keyPressManager.HandlePostKeyTyped(); })
     }
 
     public OnUpdate() {
@@ -81,6 +95,8 @@ export class TextField {
 
         Utils.SetProperty(this.textCaretElement, "visibility", makeCaretVisible ? "visible" : "hidden");
         this.UpdateScrollBar();
+        this.HandleMouseWheelScrolling();
+        if (Utils.inputManager.IsHeld(Utils.MouseButton.Left)) this.HandleMouseInteraction();
         this.updateCallbackId = requestAnimationFrame(() => { this.OnUpdate(); });
     }
 
@@ -89,6 +105,19 @@ export class TextField {
 
         this.isDisposed = true;
         if (this.updateCallbackId !== null) cancelAnimationFrame(this.updateCallbackId);
+    }
+
+    public GetSize(): Utils.Vec2 {
+        if (this.textFieldParent === null) return Utils.Vec2.Zero();
+
+        let textFieldSize: Utils.Vec2 = Utils.Vec2.Zero();
+        let textFieldHeight: number = Utils.GetPropertyPX(this.textFieldParent, "--field-size-y"),
+            textFieldVerticalPadding: number = Utils.GetFromRootPX("--text-field-padding-y"),
+            textFieldBorderSize: number = Utils.GetFromRootPX("--text-field-border-size"),
+            textFieldBottomMargin: number = Utils.GetFromRootPX("--text-field-bottom-margin-size");
+        
+        textFieldSize.y = textFieldHeight + (textFieldVerticalPadding + textFieldBorderSize) * 2 + textFieldBottomMargin;
+        return textFieldSize;
     }
 
     public UpdateFieldContentElements() {
@@ -104,7 +133,7 @@ export class TextField {
         for (let i: number = this.cameraYPos; i < lastLineIndex; i++) {
             let currentLine: string = this.lineSplitter.textSplitByLines[i];
             currentLine = currentLine.replace('\n', ' ');
-            let expressionFieldLine: HTMLDivElement = Utils.CreateDiv("ExpressionFieldLine", this.regularTextContainer);
+            let customTextFieldLine: HTMLDivElement = Utils.CreateDiv("CustomTextFieldLine", this.regularTextContainer);
             let lineSelectStart: number = Utils.Clamp(selectionRange.x - lineBeginIndex, 0, currentLine.length),
                 lineSelectEnd: number = Utils.Clamp(selectionRange.y - lineBeginIndex, 0, currentLine.length);
             
@@ -120,8 +149,8 @@ export class TextField {
                 let lineSegmentAsStr: string = lineSegmentsArray[i];
                 if (lineSegmentAsStr.length === 0) continue;
 
-                let currentSegmentClass: string = i === selectedLineSegmentIndex ? "ExpressionFieldSelectedText" : "";
-                let currentSegmentSpan: HTMLSpanElement = Utils.CreateElement("span", currentSegmentClass, expressionFieldLine);
+                let currentSegmentClass: string = i === selectedLineSegmentIndex ? "CustomTextFieldSelectedText" : "";
+                let currentSegmentSpan: HTMLSpanElement = Utils.CreateElement("span", currentSegmentClass, customTextFieldLine);
                 currentSegmentSpan.textContent = lineSegmentAsStr;
             }
 
@@ -142,8 +171,8 @@ export class TextField {
     }
 
     public GetMaxLineCount() {
-        let lineHeight: number = Utils.GetFromRootPX("--expression-field-line-height");
-        let textFieldHeight: number = Utils.GetPropertyPX(this.expressionTextField, "--field-size-y");
+        let lineHeight: number = Utils.GetFromRootPX("--text-field-line-height");
+        let textFieldHeight: number = Utils.GetPropertyPX(this.customTextField, "--field-size-y");
         let maxLineCountInField: number = Math.floor(textFieldHeight / lineHeight);
         return maxLineCountInField;
     }
@@ -158,10 +187,11 @@ export class TextField {
         let areLinesPartiallyHidden: boolean = currentLineCount > maxDisplayedLineCount;
         let scrollBarContainerVisibilityStatus: string = areLinesPartiallyHidden ? "visible" : "hidden";
         Utils.SetProperty(this.textScrollBarContainer, "visibility", scrollBarContainerVisibilityStatus);
+        if (!areLinesPartiallyHidden) return;
         Utils.SetProperty(this.textScrollBar, "--visible-text-portion", displayedPortion.toString())
 
         let isMouseInsideScrollBar: boolean = Utils.IsMouseInsideElement(this.textScrollBarContainer);
-        let isHoldingLeftMouseButton: boolean = Utils.activeMouse.IsHeld(Utils.MouseButton.Left);
+        let isHoldingLeftMouseButton: boolean = Utils.inputManager.IsHeld(Utils.MouseButton.Left);
         let willHandleScrollBarInteraction: boolean = isHoldingLeftMouseButton && (isMouseInsideScrollBar || this.startedHoldingScrollBar);
         if (!isHoldingLeftMouseButton) this.startedHoldingScrollBar = false;
         if (willHandleScrollBarInteraction) this.HandleScrollBarInteraction();
@@ -183,6 +213,89 @@ export class TextField {
         this.previousScrollBarInteractionState = willHandleScrollBarInteraction;
     }
 
+    private HandleMouseWheelScrolling() {
+        if (!this.isFocused) return;
+        let scrollDir: number = Utils.inputManager.GetScrollDir().y * scrollingMagnitude;
+        this.keyPressManager.UpdateCameraYPos(scrollDir);
+    }
+
+    private HandleMouseInteraction() {
+        if (this.regularTextContainer === null || !this.isFocused) return;
+        let mouseDiffFromTextContainer: Utils.Vec2 = Utils.GetRelativeMouseElementPos(this.regularTextContainer);
+        let containerHeight: number = Utils.GetElementSize(this.regularTextContainer).y;
+
+        let isMouseOutOfBounds: boolean = mouseDiffFromTextContainer.y < 0 || mouseDiffFromTextContainer.y > containerHeight;
+        let scrollingDirection: number = 0;
+        if (isMouseOutOfBounds) scrollingDirection = mouseDiffFromTextContainer.y < 0 ? -1 : 1;
+        let scrollingChange: number = scrollingDirection * scrollingMagnitude;
+        this.keyPressManager.UpdateCameraYPos(scrollingChange);
+
+        let clickedCaretPos: Utils.Vec2 = this.GetClickedVecCaretPos(mouseDiffFromTextContainer);
+        if (!this.isSelecting) this.selectionStartIndex = this.caretPosition;
+        this.caretPosition = this.ConvertVecCaretPosToLinear(clickedCaretPos);
+        let hasTappedWithMouse: boolean = Utils.inputManager.IsTapped(Utils.MouseButton.Left),
+            isHoldingShiftButton: boolean = Utils.inputManager.IsHeld(Utils.ResolvedKey.Shift);
+        
+        let resetSelectionStart: boolean = hasTappedWithMouse && !isHoldingShiftButton;
+        if (hasTappedWithMouse) this.isSelecting = true;
+        if (resetSelectionStart) this.selectionStartIndex = this.caretPosition;
+    }
+
+    private GetClickedVecCaretPos(mousePos: Utils.Vec2): Utils.Vec2 {
+        let textLineHeight: number = Utils.GetFromRootPX("--text-field-line-height");
+        let totalLineCount: number = this.lineSplitter.textSplitByLines.length;
+        let clickedCaretPosition: Utils.Vec2 = Utils.Vec2.Zero();
+
+        let mouseYOffset: number = this.cameraYPos * textLineHeight;
+        let offsetedMousePosY: number = mousePos.y + mouseYOffset;
+        let actualClickedLineIndex: number = Math.floor(offsetedMousePosY / textLineHeight);
+        clickedCaretPosition.y = Utils.Clamp(actualClickedLineIndex, 0, totalLineCount - 1);
+
+        let clickedLineText: string = this.GetLineText(clickedCaretPosition.y);
+        let textFieldStyle: TextFieldTextStyle = new TextFieldTextStyle(this);
+        clickedCaretPosition.x = clickedLineText.length;
+
+        for (let i: number = 0; i <= clickedLineText.length; i++) {
+            let currentSubstr: string = clickedLineText.slice(0, i);
+            let currentSubstrWidth: number = textFieldStyle.GetTextWidth(currentSubstr);
+            let cursorIsAfterSubstr: boolean = currentSubstrWidth - mousePos.x > 0;
+            if (!cursorIsAfterSubstr) continue;
+
+            let isCursorBehindLine: boolean = i == 0;
+            if (isCursorBehindLine) { clickedCaretPosition.x = 0; break; }
+
+            let currentGlyph: string = clickedLineText[i - 1];
+            let currentGlyphWidth: number = textFieldStyle.GetTextWidth(currentGlyph);
+            let lineUpToMidpointWidth: number = currentSubstrWidth - currentGlyphWidth / 2;
+            let mouseDiffFromMidpoint: number = mousePos.x - lineUpToMidpointWidth;
+
+            clickedCaretPosition.x = i;
+            let isCloserToPreviousGlyph: boolean = mouseDiffFromMidpoint < 0;
+            if (isCloserToPreviousGlyph) clickedCaretPosition.x--;
+            break;
+        }
+
+        return clickedCaretPosition;
+    }
+
+    private ConvertVecCaretPosToLinear(caretVecPos: Utils.Vec2): number {
+        let currentCharacterCount: number = 0;
+        let totalLineCount: number = this.lineSplitter.textSplitByLines.length;
+        
+        for (let i: number = 0; i <= caretVecPos.y; i++) {
+            let currentLine: string = this.GetLineText(i);
+            let isAtLastCaretLine: boolean = i === caretVecPos.y, isAtLastTotalLine: boolean = i === totalLineCount - 1;
+            let currentLineLength: number = currentLine.length;
+
+            if (!isAtLastCaretLine) { currentCharacterCount += currentLineLength; continue; }
+            let maximumAppendedCharCount: number = isAtLastTotalLine ? currentLineLength : currentLineLength - 1;
+            let appendedCharCount: number = Math.min(caretVecPos.x, maximumAppendedCharCount);
+            currentCharacterCount += appendedCharCount; break;
+        }
+
+        return currentCharacterCount;
+    }
+
     private HandleScrollBarInteraction() {
         if (this.textScrollBarContainer === null || this.textScrollBar === null) return;
 
@@ -191,12 +304,14 @@ export class TextField {
         let scrollBarContainerHeight: number = Utils.GetElementSize(this.textScrollBarContainer).y;
         let mouseToContainerRelativeY: number = Utils.GetRelativeMouseElementPos(this.textScrollBarContainer).y;
         let scrollBarMargin: number = Utils.GetPropertyPX(this.textScrollBar, "--margin-size");
-        mouseToContainerRelativeY -= scrollBarMargin; scrollBarContainerHeight -= scrollBarMargin;
+        mouseToContainerRelativeY -= scrollBarMargin; scrollBarContainerHeight -= scrollBarMargin * 2;
 
-        let visibleTextPortion: number = Utils.GetNumericProperty(this.textScrollBar, "--visible-text-portion");
-        let scrollBarDraggableHeight: number = scrollBarContainerHeight * (1 - visibleTextPortion / 2);
-        let mouseContainerPortion: number = Math.max(mouseToContainerRelativeY / scrollBarDraggableHeight, 0);
-        let scrollBarPos: number = mouseContainerPortion;
+        let visibleTextPortion: number = Utils.GetNumericProperty(this.textScrollBar, "--visible-text-portion"),
+            mouseContainerPortion: number = mouseToContainerRelativeY / scrollBarContainerHeight,
+            halfVisiblePortion: number = visibleTextPortion / 2;
+        let distToScrollBegin: number = Math.max(mouseContainerPortion - halfVisiblePortion, 0)
+
+        let scrollBarPos: number = distToScrollBegin / (1 - visibleTextPortion);
         scrollBarPos = Utils.Clamp(scrollBarPos, 0, 1);
         let maxCameraYPos: number = this.keyPressManager.GetMaxCameraY();
 
@@ -235,12 +350,12 @@ export class TextField {
     public SetCaretPositionPX() {
         let textStyle: TextFieldTextStyle = new TextFieldTextStyle(this);
         let absoluteCaretVecPos: Utils.Vec2 = this.GetCaretAbsoluteVectorPosition(),
-            relativeCaretVecPos: Utils.Vec2 = absoluteCaretVecPos.Minus(0, this.cameraYPos);
+            relativeCaretVecPos: Utils.Vec2 = absoluteCaretVecPos.Minus(0, this.cameraYPos + this.cameraYOffset);
         
         let maxLineCountInField: number = this.GetMaxLineCount();
         this.isCaretOutOfBounds = relativeCaretVecPos.y >= maxLineCountInField || relativeCaretVecPos.y < 0; 
 
-        let lineHeight: number = Utils.GetFromRootPX("--expression-field-line-height");
+        let lineHeight: number = Utils.GetFromRootPX("--text-field-line-height");
         let caretPosPX: Utils.Vec2 = new Utils.Vec2(0, relativeCaretVecPos.y * lineHeight);
         let lineCount: number = this.lineSplitter.textSplitByLines.length;
 

@@ -1,0 +1,129 @@
+:root {
+    --text-field-padding-x: 4px; --text-field-padding-y: 2px;
+    --text-field-focus-transition-duration: 0.4s;
+    --text-field-min-dist-from-edge: 15px;
+    --text-field-line-height: 16px;
+    --text-field-border-size: 1px;
+    --text-field-bottom-margin-size: 6px;
+}
+
+.HiddenTextField {
+    width: var(--field-size-x); height: var(--field-size-y);
+
+    resize: none; overflow-x: hidden; overflow-y: scroll;
+    outline: 0; opacity: 0;
+
+    border: var(--text-field-border-size) solid #222222;
+    padding: var(--text-field-padding-y) var(--text-field-padding-x);
+}
+
+.CustomTextField {
+    width: var(--field-size-x); height: var(--field-size-y);
+
+    background-color: white;
+    font-family: var(--text-field-font-family);
+    font-size: var(--text-field-font-size);
+    color: #444444;
+    
+    border: var(--text-field-border-size) solid #555555;
+    padding: var(--text-field-padding-y) var(--text-field-padding-x);
+    white-space: pre-wrap;
+    
+    overflow-wrap: break-word;
+    overflow-y: hidden;
+    border-radius: 6px;
+    opacity: 1;
+
+    transition:
+        background-color var(--text-field-focus-transition-duration) ease,
+        border-color var(--text-field-focus-transition-duration) ease;
+}
+
+.TextFieldContainer {
+    height: calc(var(--field-size-y) + (var(--text-field-padding-y) + var(--text-field-border-size)) * 2);
+    margin-bottom: var(--text-field-bottom-margin-size);
+}
+
+.TextFieldContainer > * {
+    position: absolute;
+}
+
+.TextFieldDefault {
+    font-style: italic;
+    opacity: 0.7;
+}
+
+.CustomTextField:has(+ .HiddenTextField:focus) {
+    background-color: #eff7ff;
+    border-color: #080808;
+}
+
+.TextFieldCaret {
+    --caret-pos-x: 0px; --caret-pos-y: 0px;
+}
+
+.TextFieldCaret::after {
+    content: "";
+    position: absolute;
+
+    display: inline-block;
+    height: 1.15em;
+    width: 1px;
+
+    background-color: black;
+    border: none;
+    translate: var(--caret-pos-x) calc(var(--caret-pos-y) + 1px);
+}
+
+.CustomFieldLinesContainer {
+    --text-offset: 0;
+    translate: 0 calc(var(--text-field-line-height) * var(--text-offset) * -1);
+}
+
+.CustomTextFieldLine {
+    height: var(--text-field-line-height);
+    white-space: pre;
+}
+
+.TextFieldScrollBarContainer {
+    --scroll-bar-width-portion: 0.75; --scroll-bar-height-change: 4px;
+    --scroll-bar-actual-width: calc(var(--text-field-min-dist-from-edge) * var(--scroll-bar-width-portion));
+    --container-height: calc(var(--field-size-y) - var(--scroll-bar-height-change));
+
+    position: absolute;
+    background-color: #d8d8d8;
+    border-radius: 8px;
+
+    translate:
+        calc(var(--field-size-x) + var(--text-field-padding-x) - var(--scroll-bar-actual-width))
+        calc(var(--text-field-border-size) + var(--text-field-padding-y) + var(--scroll-bar-height-change) / 2);
+        
+    width: var(--scroll-bar-actual-width);
+    height: var(--container-height);
+}
+
+.TextFieldScrollBar {
+    --margin-size: 2px;
+    --visible-text-portion: 1;
+    --scroll-bar-pos: 0;
+    --scroll-bar-height: calc(var(--container-height) * var(--visible-text-portion) - var(--margin-size) * 2);
+    --color-transition-value: 0;
+
+    background-color: color-mix(in oklab,
+        #a8a8a8 calc((1 - var(--color-transition-value)) * 100%),
+        #888888 calc(var(--color-transition-value) * 100%)
+    );
+    
+    border-radius: 6px;
+    width: calc(100% - var(--margin-size) * 2); height: var(--scroll-bar-height);
+    margin: var(--margin-size);
+
+    translate: 0 calc(var(--container-height) * (1 - var(--visible-text-portion)) * var(--scroll-bar-pos));
+}
+
+.CustomTextFieldSelectedText {
+    display: inline-block;
+    background-color: #0078D7;
+    color: #dddddd;
+    height: calc(100% + 2px);
+}

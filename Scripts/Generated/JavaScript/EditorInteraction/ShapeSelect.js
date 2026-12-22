@@ -10,14 +10,14 @@ let hoveredWorldPosAtSelectStart = Utils.Vec2.Zero();
 let currentProgram = new Program();
 export function SetProgram(program) { currentProgram = program; }
 export function HandleShapeSelect() {
-    let isLMBHeld = Utils.activeMouse.IsHeld(Utils.MouseButton.Left);
+    let isLMBHeld = Utils.inputManager.IsHeld(Utils.MouseButton.Left);
     let isSelectionBoxVisible = isLMBHeld && !isInvalidSelection && !WindowManager.currentEditDialog.interactionManager.isOpen;
     Utils.SetProperty(selectionBox, "visibility", isSelectionBoxVisible ? "visible" : "hidden");
     let startedHoldingLMB = isLMBHeld && !wasLMBPreviouslyHeld;
     wasLMBPreviouslyHeld = isLMBHeld;
     let zoomLevel = Number(Utils.GetProperty(shapePlane, "--zoom-level"));
     Utils.SetProperty(selectionBox, "--zoom-level", zoomLevel.toString());
-    let attemptingToPointSelect = Utils.activeMouse.IsTapped(Utils.MouseButton.Left);
+    let attemptingToPointSelect = Utils.inputManager.IsTapped(Utils.MouseButton.Left);
     if (attemptingToPointSelect)
         HandleMouseInteraction();
     if (!isLMBHeld) {
@@ -27,7 +27,7 @@ export function HandleShapeSelect() {
     UpdateSelectionBox(startedHoldingLMB);
 }
 function UpdateSelectionBox(startedHoldingLMB) {
-    let mousePosition = Utils.activeMouse.GetPosition();
+    let mousePosition = Utils.inputManager.GetPosition();
     let headerHeight = GetHeaderHeight();
     if (startedHoldingLMB) {
         hoveredWorldPosAtSelectStart = ConvertAbsoluteToWorldPosition(mousePosition);
@@ -42,7 +42,7 @@ function UpdateSelectionBox(startedHoldingLMB) {
     Utils.SetProperty(selectionBox, "--size-y", selectionBoxSize.y.toString() + "px");
 }
 function IsMouseInHeader() {
-    let mousePosition = Utils.activeMouse.GetPosition();
+    let mousePosition = Utils.inputManager.GetPosition();
     let headerHeight = GetHeaderHeight();
     let isInsideOfHeader = mousePosition.y < headerHeight;
     return isInsideOfHeader;
@@ -74,7 +74,7 @@ function ConvertWorldToAbsolutePosition(worldPosition) {
 function HandleMouseInteraction() {
     if (WindowManager.currentEditDialog.interactionManager.isOpen)
         return;
-    let mousePosition = Utils.activeMouse.GetPosition(), clickedWorldPos = ConvertAbsoluteToWorldPosition(mousePosition);
+    let mousePosition = Utils.inputManager.GetPosition(), clickedWorldPos = ConvertAbsoluteToWorldPosition(mousePosition);
     let clickInfo = currentProgram.GetClickInformation(clickedWorldPos);
     for (let selectedShape of ShapeRenderer.selectedShapes) {
         let isCurrentShapeClicked = clickInfo.clickedShape === selectedShape;

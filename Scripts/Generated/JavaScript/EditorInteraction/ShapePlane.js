@@ -9,7 +9,7 @@ let shapePlane = document.getElementById("ShapePlane");
 let openFileInput = document.getElementById("OpenFileInput");
 let headerSection = document.getElementById("HeaderSection");
 let openedProgram = Flowgorithm.Program.Create();
-const editDialogFileName = "Assets/editdialog.xml";
+const editDialogFileName = "Assets/XML/WindowLayout.xml";
 function OnStart() {
     openFileInput.addEventListener("change", OnFileSelected);
     ShapeSelect.SetProgram(openedProgram);
@@ -24,9 +24,9 @@ let previousTimeSinceStarted = 0;
 let deltaTime = 0;
 function OnDraw() {
     let currentTimeSinceStarted = Utils.GetTimeSinceStarted();
-    let isHoldingMiddleButton = Utils.activeMouse.IsHeld(Utils.MouseButton.Middle);
+    let isHoldingMiddleButton = Utils.inputManager.IsHeld(Utils.MouseButton.Middle);
     deltaTime = currentTimeSinceStarted - previousTimeSinceStarted;
-    let mouseDiff = Utils.activeMouse.GetMousePosDiff();
+    let mouseDiff = Utils.inputManager.GetMousePosDiff();
     if (isHoldingMiddleButton)
         MoveShapePlane(mouseDiff);
     previousTimeSinceStarted = currentTimeSinceStarted;
@@ -69,10 +69,10 @@ const minimumZoomLevel = 0.02, maximumZoomLevel = 5, defaultZoomLevel = 1;
 const allowZooming = true;
 function GetZoomLevel() { return Number(Utils.GetProperty(shapePlane, "--zoom-level")); }
 function HandleZooming() {
-    let skipZooming = !Utils.activeMouse.IsScrolling() || !allowZooming || WindowManager.currentEditDialog.interactionManager.isOpen;
+    let skipZooming = !Utils.inputManager.IsScrolling() || !allowZooming || WindowManager.currentEditDialog.interactionManager.isOpen;
     if (skipZooming)
         return;
-    let verticalScrollDir = Utils.activeMouse.GetScrollDir().y;
+    let verticalScrollDir = Utils.inputManager.GetScrollDir().y;
     let usedScrollingMultiplier = 1 + (scrollingMultiplier - 1) * deltaTime;
     let scrollDirection = Math.sign(verticalScrollDir), currentZoomLevel = GetZoomLevel();
     if (scrollDirection == +1)

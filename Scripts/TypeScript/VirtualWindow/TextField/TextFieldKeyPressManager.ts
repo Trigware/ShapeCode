@@ -71,7 +71,10 @@ export class TextFieldKeyPressManager {
         if (this.textField === null) return;
 
         let maxCameraYPos: number = this.GetMaxCameraY();
-        this.textField.cameraYPos = Utils.Clamp(this.textField.cameraYPos + cameraDiff, 0, maxCameraYPos);
+        let summedCameraY: number = Utils.Clamp(this.textField.cameraYPos + this.textField.cameraYOffset + cameraDiff, 0, maxCameraYPos);
+        this.textField.cameraYPos = Math.floor(summedCameraY);
+        this.textField.cameraYOffset = Utils.Fract(summedCameraY);
+        this.HandlePostKeyTyped();
     }
 
     public GetMaxCameraY(): number {

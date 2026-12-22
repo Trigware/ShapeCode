@@ -11,9 +11,9 @@
       "@Root/*": ["./Scripts/TypeScript/*"],
       "@RenderCore/*": ["./Scripts/TypeScript/Rendering/Generic/*"],
       "@RenderNode/*": ["./Scripts/TypeScript/Rendering/Nodes/*"],
-      "@Interact/*": ["./Scripts/TypeScript/Editor Interaction/*"],
-      "@Windows/*": ["./Scripts/TypeScript/Virtual Window/*"],
-      "@Field/*": ["./Scripts/TypeScript/Virtual Window/Text Field/*"]
+      "@Interact/*": ["./Scripts/TypeScript/EditorInteraction/*"],
+      "@Windows/*": ["./Scripts/TypeScript/VirtualWindow/*"],
+      "@Field/*": ["./Scripts/TypeScript/VirtualWindow/TextField/*"]
     }
   },
   "include": ["Scripts/**/*.ts"]

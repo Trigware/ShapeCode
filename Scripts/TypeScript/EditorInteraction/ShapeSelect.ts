@@ -15,7 +15,7 @@ let currentProgram: Program = new Program();
 export function SetProgram(program: Program) { currentProgram = program; }
 
 export function HandleShapeSelect() {
-    let isLMBHeld: boolean = Utils.activeMouse.IsHeld(Utils.MouseButton.Left);
+    let isLMBHeld: boolean = Utils.inputManager.IsHeld(Utils.MouseButton.Left);
     let isSelectionBoxVisible: boolean = isLMBHeld && !isInvalidSelection && !WindowManager.currentEditDialog.interactionManager.isOpen;
 
     Utils.SetProperty(selectionBox, "visibility", isSelectionBoxVisible ? "visible" : "hidden");
@@ -24,7 +24,7 @@ export function HandleShapeSelect() {
 
     let zoomLevel: number = Number(Utils.GetProperty(shapePlane, "--zoom-level"));
     Utils.SetProperty(selectionBox, "--zoom-level", zoomLevel.toString());
-    let attemptingToPointSelect: boolean = Utils.activeMouse.IsTapped(Utils.MouseButton.Left);
+    let attemptingToPointSelect: boolean = Utils.inputManager.IsTapped(Utils.MouseButton.Left);
     if (attemptingToPointSelect) HandleMouseInteraction();
 
     if (!isLMBHeld) {
@@ -36,7 +36,7 @@ export function HandleShapeSelect() {
 }
 
 function UpdateSelectionBox(startedHoldingLMB: boolean) {
-    let mousePosition: Utils.Vec2 = Utils.activeMouse.GetPosition();
+    let mousePosition: Utils.Vec2 = Utils.inputManager.GetPosition();
     let headerHeight: number = GetHeaderHeight();
 
     if (startedHoldingLMB) {
@@ -57,7 +57,7 @@ function UpdateSelectionBox(startedHoldingLMB: boolean) {
 }
 
 function IsMouseInHeader(): boolean {
-    let mousePosition: Utils.Vec2 = Utils.activeMouse.GetPosition();
+    let mousePosition: Utils.Vec2 = Utils.inputManager.GetPosition();
     let headerHeight: number = GetHeaderHeight();
     let isInsideOfHeader: boolean = mousePosition.y < headerHeight;
     return isInsideOfHeader;
@@ -107,7 +107,7 @@ function ConvertWorldToAbsolutePosition(worldPosition: Utils.Vec2): Utils.Vec2 {
 function HandleMouseInteraction() {
     if (WindowManager.currentEditDialog.interactionManager.isOpen) return;
 
-    let mousePosition: Utils.Vec2 = Utils.activeMouse.GetPosition(),
+    let mousePosition: Utils.Vec2 = Utils.inputManager.GetPosition(),
         clickedWorldPos: Utils.Vec2 = ConvertAbsoluteToWorldPosition(mousePosition);
     
     let clickInfo: BaseNode.ClickInfo = currentProgram.GetClickInformation(clickedWorldPos);

@@ -10,7 +10,6 @@ import { WindowElementAttribute, WindowElementData, WindowElementType } from "./
 const paragraphYOffsetOnMultiline: number = 10, paragraphYOffsetOnSingleline: number = 2;
 const shapeContentOffsetX: number = 25, summaryContentsYOffset: number = 13;
 const summarySectionHeight: number = 12, summaryTitleYOffset = 15, additionalSectionYOffset: number = 16;
-const textFieldHeight: number = 115;
 
 class WindowSectionElements {
     public sectionRoot: HTMLDivElement | null = null;
@@ -25,6 +24,7 @@ export class WindowGenerationManager {
     private summaryContainer: HTMLDivElement | null = null;
     private windowSections: WindowSectionElements[] = [];
     public textFields: TextField[] = [];
+    private currentPositionAnchor: Utils.Vec2 = Utils.Vec2.Zero();
 
     public constructor(ownerRef: VirtualWindow) { this.owner = ownerRef; }
     
@@ -47,7 +47,9 @@ export class WindowGenerationManager {
         if (windowSection.sectionContents === null) return;
 
         this.summaryShape = AddShape(this.owner.layoutData.shapeType, Utils.Vec2.Zero(), summaryShapeContents, false, true, windowSection.sectionContents);
-        let descriptionOffsetX: number = this.summaryShape.GetSize().x + shapeContentOffsetX;
+        let summaryShapeWidth: number = this.summaryShape.GetSize().x;
+        let virtualWindowShapeScale: number = Utils.GetNumberFromRoot("--virtual-window-shape-scale");
+        let descriptionOffsetX: number = summaryShapeWidth * virtualWindowShapeScale + shapeContentOffsetX;
         this.summaryContainer = this.GetSummaryContentElements(windowSection.sectionContents, descriptionOffsetX);
     }
 
@@ -73,6 +75,7 @@ export class WindowGenerationManager {
     private GenerateSectionContents(sectionData: WindowElementData) {
         if (sectionData.subElements.length === 0) return;
 
+        this.currentPositionAnchor = Utils.Vec2.Zero();
         let subElementStack: WindowElementData[] = [sectionData];
 
         while (subElementStack.length > 0) {
@@ -92,15 +95,19 @@ export class WindowGenerationManager {
         let latestSectionElements: WindowSectionElements = this.windowSections[this.windowSections.length - 1];
         if (latestSectionElements.sectionContents === null) return;
 
+        let generatedElementSize: Utils.Vec2 = Utils.Vec2.Zero();
         switch (elementData.elementType) {
-            case WindowElementType.Expression: this.CreateTextField(elementData, latestSectionElements.sectionContents); break;
+            case WindowElementType.Expression: generatedElementSize = this.CreateTextField(elementData, latestSectionElements.sectionContents); break;
         }
+
+        this.currentPositionAnchor.y += generatedElementSize.y;
     }
 
-    private CreateTextField(elementData: WindowElementData, textFieldParent: HTMLDivElement) {
-        let textFieldElements: TextField = new TextField(elementData, textFieldParent);
+    private CreateTextField(elementData: WindowElementData, textFieldParent: HTMLDivElement): Utils.Vec2 {
+        let textFieldElements: TextField = new TextField(elementData, textFieldParent, this.currentPositionAnchor);
         this.textFields.push(textFieldElements);
         textFieldElements.OnUpdate();
+        return textFieldElements.GetSize();
     }
 
     private GetSummaryContentElements(sectionContents: HTMLDivElement, offsetX: number): HTMLDivElement {
@@ -211,15 +218,14 @@ export class WindowGenerationManager {
         let branchLengthPixels: number = Utils.GetFromRootPX("--default-branch-length"),
             branchToTitleGapSize: number = Utils.GetFromRootPX("--branch-to-title-margin"),
             windowBodyPadding: number = Utils.GetFromRootPX("--window-body-padding"),
-            fieldAdditionGapWidth: number = Utils.GetFromRootPX("--text-field-padding-x") + Utils.GetFromRootPX("--text-field-border-width"),
+            fieldAdditionGapWidth: number = Utils.GetFromRootPX("--text-field-padding-x") + Utils.GetFromRootPX("--text-field-border-size"),
             distFromLeftEdge: number = branchLengthPixels + branchToTitleGapSize + windowBodyPadding;
 
         let textFieldXOffset: number = -distFromLeftEdge * 2 - fieldAdditionGapWidth * 2;
 
         for (let currentTextField of this.textFields) {
-            let textFieldSize: Utils.Vec2 = new Utils.Vec2(windowSize.x + textFieldXOffset, textFieldHeight);
-            let textFieldElements: (HTMLElement | null)[] = [currentTextField.expressionTextField, currentTextField.hiddenTextField, currentTextField.textScrollBarContainer];
-            for (let currentElement of textFieldElements) Utils.SetVectorPropertyPX(currentElement, "--field-size", textFieldSize);
+            let textFieldWidth: number = windowSize.x + textFieldXOffset;
+            Utils.SetPropertyPX(currentTextField.textFieldParent, "--field-size-x", textFieldWidth);
 
             currentTextField.SetCaretPositionPX();
             currentTextField.lineSplitter.UpdateTextSplitByLines(currentTextField);

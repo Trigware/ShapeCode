@@ -1,4 +1,5 @@
-<windows>
+<?xml version="1.0" encoding="UTF-8"?>
+<windows xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="./LayoutDefinition.xsd">
     <edit name="Output">
         <title>Edit Output</title>
         <shapetext>Output</shapetext>
@@ -20,7 +21,7 @@
         <section title="Input storage">
             <multiple>
                 <line>
-                    <expression default="(type in a variable or data structure location...)"/>
+                    <expression default="(type in a variable or data structure location...)" inline="true"/>
                     <text>Input <variable>index</variable></text>
                 </line>
             </multiple>
@@ -35,26 +36,20 @@
             <italic>There are shorthands for special types of assignment in the <lightbold>Options section</lightbold>.</italic>
         </summary>
         <section title="Expression">
-            <multiple>
-                <line>
-                    <expression>storage</expression>
-                    <dropdown/>
-                </line>
-            </multiple>
-            <expression>value</expression>
-            <newbutton/>
+            <expression/>
+            <expression/>
             <note>
                 This allows you to store the same value in multiple places.
             </note>
         </section>
         <section title="Options">
             <line>
-                Type: 
-                <dropdown>
+                <text>Type:</text>
+                <selection type="dropdown">
                     <item>Direct</item>
                     <item>Compound</item>
                     <item>Unary</item>
-                </dropdown>
+                </selection>
             </line>
             <note>
                 Direct:
@@ -138,24 +133,25 @@
             Range start, end, step size and direction along with the counter are all configurable.
         </summary>
         <section title="Mandatory">
-            <line>Variable: <expression>i</expression></line>
-            <line>End: <expression/></line>
+            <line><text>Variable: </text><expression/></line>
+            <line><text>End: </text><expression/></line>
         </section>
         <section title="Optional">
-            <line>Start: <expression/></line>
-            <line>Step size: <expression/></line>
+            <line><text>Start: </text><expression/></line>
+            <line><text>Step size:</text><expression/></line>
         </section>
     </edit>
     <edit name="Breakpoint">
         <title>Edit Breakpoint</title>
+        <shapetext>Breakpoint</shapetext>
         <summary>
             Breakpoint temporarily pauses code execution in order to make debugging easier for the developer.
         </summary>
         <section title="Settings">
-            <exclusive>
+            <selection type="exclusive">
                 <item>Always break</item>
                 <item>Break if expression evaluates to true</item>
-            </exclusive>
+            </selection>
             <expression/>
         </section>
     </edit>

@@ -21,7 +21,7 @@ let cursorModeMap: Map<WindowResizeSide, string> = new Map([
     [WindowResizeSide.BottomLeft, "nesw-resize"], [WindowResizeSide.BottomRight, "nwse-resize"]
 ]);
 
-const windowIconPath: string = "Assets/SaveFile.png";
+const windowIconPath: string = "Assets/Images/SaveFile.png";
 const borderInteractSize: number = 5;
 const windowSpawnSizeMultiplier: number = 0.5, maximumInitAspectRatio: number = 0.6;
 
@@ -147,13 +147,14 @@ export class WindowInteractManager {
         let isDraggingAllowed: boolean = isHoveringOverHeader && !isHoveringOverAnyButton;
         let canResize: boolean = cursorModeMap.has(this.activeResizeSide);
 
-        let hasStartedToDrag: boolean = Utils.activeMouse.IsTapped() && isDraggingAllowed && !canResize, hasStoppedToDrag: boolean = Utils.activeMouse.IsReleased() || canResize;
+        let hasStartedToDrag: boolean = Utils.inputManager.IsTapped(Utils.MouseButton.Left) && isDraggingAllowed && !canResize,
+            hasStoppedToDrag: boolean = Utils.inputManager.IsReleased(Utils.MouseButton.Left) || canResize;
         if (hasStoppedToDrag) this.isDraggingWindow = false;
 
         if (hasStartedToDrag) { this.isDraggingWindow = true; this.dragOffset = this.MouseDiffFromOrigin(); }
         if (!this.isDraggingWindow) return;
         
-        let mousePos: Utils.Vec2 = Utils.activeMouse.GetPosition();
+        let mousePos: Utils.Vec2 = Utils.inputManager.GetPosition();
         let headerHeight: number = headerSection.clientHeight + Utils.GetFromRootPX("--header-border-size");
         mousePos.y -= headerHeight;
 
@@ -186,14 +187,14 @@ export class WindowInteractManager {
         if (vecDistFromBottomRight.x <= borderInteractSize) currentResizeSide |= WindowResizeSide.Right;
         if (vecDistFromBottomRight.y <= borderInteractSize) currentResizeSide |= WindowResizeSide.Bottom;
 
-        let hasTappedMouse: boolean = Utils.activeMouse.IsTapped(), hasReleasedMouse: boolean = Utils.activeMouse.IsReleased();
+        let hasTappedMouse: boolean = Utils.inputManager.IsTapped(Utils.MouseButton.Left), hasReleasedMouse: boolean = Utils.inputManager.IsReleased(Utils.MouseButton.Left);
         let isCurrentResizingAllowed: boolean = cursorModeMap.has(currentResizeSide);
         let startedToResize: boolean = isCurrentResizingAllowed && hasTappedMouse;
 
         if (hasReleasedMouse) this.activeResizeSide = WindowResizeSide.None;
         if (startedToResize) {
             this.activeResizeSide = currentResizeSide;
-            this.mousePosAtResizeStart = Utils.activeMouse.GetPosition();
+            this.mousePosAtResizeStart = Utils.inputManager.GetPosition();
             this.windowPosAtResizeStart = Utils.GetVectorPropertyPX(this.owner.windowRoot, "--position");
             this.windowSizeAtResizeStart = Utils.GetVectorPropertyPX(this.owner.windowRoot, "--size");
         }
@@ -210,7 +211,7 @@ export class WindowInteractManager {
     private MouseDiffFromOrigin(): Utils.Vec2 {
         if (this.owner === null || this.owner.windowRoot === null) return Utils.Vec2.Zero();
 
-        let mousePos: Utils.Vec2 = Utils.activeMouse.GetPosition();
+        let mousePos: Utils.Vec2 = Utils.inputManager.GetPosition();
         let headerHeight: number = headerSection.clientHeight + Utils.GetFromRootPX("--header-border-size");
         mousePos.y -= headerHeight;
 
@@ -240,7 +241,7 @@ export class WindowInteractManager {
     private ResizeWindowInDir(direction: WindowResizeSide, windowPos: Utils.Vec2, windowSize: Utils.Vec2) {
         if (this.owner === null || this.owner.windowRoot === null) return;
 
-        let currentMousePos: Utils.Vec2 = Utils.activeMouse.GetPosition(),
+        let currentMousePos: Utils.Vec2 = Utils.inputManager.GetPosition(),
             mouseDiffFromResizeStart: Utils.Vec2 = currentMousePos.Minus(this.mousePosAtResizeStart.x, this.mousePosAtResizeStart.y),
             absolutePlaneSize: Utils.Vec2 = GetPlaneSize();
         

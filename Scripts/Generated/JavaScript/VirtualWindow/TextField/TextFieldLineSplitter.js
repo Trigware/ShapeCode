@@ -44,15 +44,15 @@ export class TextFieldTextStyle {
     maximumLineWidth = 0;
     fontSize = "";
     fontFamily = "";
-    constructor(expressionField = null) {
-        if (expressionField === null)
+    constructor(textField = null) {
+        if (textField === null)
             return;
-        this.maximumLineWidth = this.GetTextFieldMaximumWidth(expressionField);
-        this.fontSize = Utils.GetFromRoot("--expression-field-font-size");
-        this.fontFamily = Utils.GetFromRoot("--expression-field-font-family");
+        this.maximumLineWidth = this.GetTextFieldMaximumWidth(textField);
+        this.fontSize = Utils.GetFromRoot("--text-field-font-size");
+        this.fontFamily = Utils.GetFromRoot("--text-field-font-family");
     }
-    GetTextFieldMaximumWidth(expressionField) {
-        let textFieldWidth = Utils.GetPropertyPX(expressionField.expressionTextField, "width"), maxDistFromRightEdge = Utils.GetFromRootPX("--expression-field-min-dist-from-edge"), textMaximumWidth = textFieldWidth - maxDistFromRightEdge;
+    GetTextFieldMaximumWidth(textField) {
+        let textFieldWidth = Utils.GetPropertyPX(textField.customTextField, "width"), maxDistFromRightEdge = Utils.GetFromRootPX("--text-field-min-dist-from-edge"), textMaximumWidth = textFieldWidth - maxDistFromRightEdge;
         return textMaximumWidth;
     }
     GetTextWidth(text) { return MeasureTextSize(new ShapeContent(text), this.fontSize, this.fontFamily).x; }

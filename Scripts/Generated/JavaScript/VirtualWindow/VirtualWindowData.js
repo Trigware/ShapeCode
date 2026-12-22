@@ -21,6 +21,7 @@ export var WindowElementAttribute;
     WindowElementAttribute[WindowElementAttribute["Unknown"] = -1] = "Unknown";
     WindowElementAttribute[WindowElementAttribute["Title"] = 0] = "Title";
     WindowElementAttribute[WindowElementAttribute["Default"] = 1] = "Default";
+    WindowElementAttribute[WindowElementAttribute["Inline"] = 2] = "Inline";
 })(WindowElementAttribute || (WindowElementAttribute = {}));
 export class WindowElementData {
     subElements = [];

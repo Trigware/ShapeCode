@@ -14,6 +14,7 @@ export class Vec2 {
     AsRadians() { return Math.atan2(this.y, this.x); }
     Equals(other) { return this.x === other.x && this.y === other.y; }
     ToString() { return `(x: ${this.x}, y: ${this.y})`; }
+    Print() { console.log(this.ToString()); }
     Copy() {
         let copiedVector = Vec2.Zero();
         copiedVector.x = this.x;
@@ -100,7 +101,7 @@ export function GetAnimationProgress(animationDelay, animationDuration) {
 export function InverseLerp(a, b, v) {
     return (v - a) / b;
 }
-export function GetMousePos() { return activeMouse.GetPosition(); }
+export function GetMousePos() { return inputManager.GetPosition(); }
 export function CreateElement(elementType, className = "", parent = null) {
     let createdElement = document.createElement(elementType);
     if (className !== "")
@@ -181,10 +182,88 @@ export var MouseButton;
     MouseButton[MouseButton["Back"] = 3] = "Back";
     MouseButton[MouseButton["Forward"] = 4] = "Forward";
 })(MouseButton || (MouseButton = {}));
+export var ResolvedKey;
+(function (ResolvedKey) {
+    ResolvedKey["Unknown"] = "";
+    ResolvedKey["KeyA"] = "a";
+    ResolvedKey["KeyB"] = "b";
+    ResolvedKey["KeyC"] = "c";
+    ResolvedKey["KeyD"] = "d";
+    ResolvedKey["KeyE"] = "e";
+    ResolvedKey["KeyF"] = "f";
+    ResolvedKey["KeyG"] = "g";
+    ResolvedKey["KeyH"] = "h";
+    ResolvedKey["KeyI"] = "i";
+    ResolvedKey["KeyJ"] = "j";
+    ResolvedKey["KeyK"] = "k";
+    ResolvedKey["KeyL"] = "l";
+    ResolvedKey["KeyM"] = "m";
+    ResolvedKey["KeyN"] = "n";
+    ResolvedKey["KeyO"] = "o";
+    ResolvedKey["KeyP"] = "p";
+    ResolvedKey["KeyQ"] = "q";
+    ResolvedKey["KeyR"] = "r";
+    ResolvedKey["KeyS"] = "s";
+    ResolvedKey["KeyT"] = "t";
+    ResolvedKey["KeyU"] = "u";
+    ResolvedKey["KeyV"] = "v";
+    ResolvedKey["KeyW"] = "w";
+    ResolvedKey["KeyX"] = "x";
+    ResolvedKey["KeyY"] = "y";
+    ResolvedKey["KeyZ"] = "z";
+    ResolvedKey["Key0"] = "0";
+    ResolvedKey["Key1"] = "1";
+    ResolvedKey["Key2"] = "2";
+    ResolvedKey["Key3"] = "3";
+    ResolvedKey["Key4"] = "4";
+    ResolvedKey["Key5"] = "5";
+    ResolvedKey["Key6"] = "6";
+    ResolvedKey["Key7"] = "7";
+    ResolvedKey["Key8"] = "8";
+    ResolvedKey["Key9"] = "9";
+    ResolvedKey["Space"] = " ";
+    ResolvedKey["Control"] = "Control";
+    ResolvedKey["Meta"] = "Meta";
+    ResolvedKey["CapsLock"] = "CapsLock";
+    ResolvedKey["NumLock"] = "NumLock";
+    ResolvedKey["ContextMenu"] = "ContextMenu";
+    ResolvedKey["Shift"] = "Shift";
+    ResolvedKey["Tab"] = "Tab";
+    ResolvedKey["Enter"] = "Enter";
+    ResolvedKey["Backspace"] = "Backspace";
+    ResolvedKey["Alt"] = "Alt";
+    ResolvedKey["ArrowUp"] = "ArrowUp";
+    ResolvedKey["ArrowDown"] = "ArrowDown";
+    ResolvedKey["ArrowLeft"] = "ArrowLeft";
+    ResolvedKey["ArrowRight"] = "ArrowRight";
+    ResolvedKey["Insert"] = "Insert";
+    ResolvedKey["Home"] = "Home";
+    ResolvedKey["PageUp"] = "PageUp";
+    ResolvedKey["Delete"] = "Delete";
+    ResolvedKey["End"] = "End";
+    ResolvedKey["PageDown"] = "PageDown";
+    ResolvedKey["Plus"] = "+";
+    ResolvedKey["Minus"] = "-";
+    ResolvedKey["Times"] = "*";
+    ResolvedKey["Divide"] = "/";
+    ResolvedKey["Comma"] = ",";
+    ResolvedKey["Semicolon"] = ";";
+    ResolvedKey["F1"] = "F1";
+    ResolvedKey["F2"] = "F2";
+    ResolvedKey["F3"] = "F3";
+    ResolvedKey["F4"] = "F4";
+    ResolvedKey["F5"] = "F5";
+    ResolvedKey["F6"] = "F6";
+    ResolvedKey["F7"] = "F7";
+    ResolvedKey["F8"] = "F8";
+    ResolvedKey["F9"] = "F9";
+    ResolvedKey["F10"] = "F10";
+    ResolvedKey["F11"] = "F11";
+    ResolvedKey["F12"] = "F12";
+})(ResolvedKey || (ResolvedKey = {}));
 const mousePressButtons = [MouseButton.Left, MouseButton.Right, MouseButton.Middle, MouseButton.Back, MouseButton.Forward], mouseReleaseButtons = [MouseButton.Left, MouseButton.Middle, MouseButton.Right, MouseButton.Back, MouseButton.Forward];
-const disableContextMenu = false;
 const maximumHeldMousePosCount = 10;
-export class MouseState {
+export class InputDeviceManager {
     pressedButtonMap = new Map();
     releasedButtonMap = new Map();
     heldButtonSet = new Set();
@@ -197,28 +276,28 @@ export class MouseState {
             this.mousePos.x = event.clientX;
             this.mousePos.y = event.clientY;
         });
-        document.addEventListener("mousedown", (event) => { this.OnButtonPress(event); });
-        document.addEventListener("mouseup", (event) => { this.OnButtonRelease(event); });
+        document.addEventListener("mousedown", (event) => { this.OnMouseButtonPress(event); });
+        document.addEventListener("mouseup", (event) => { this.OnMouseButtonRelease(event); });
         document.addEventListener("wheel", (event) => { this.OnScroll(event); });
-        if (disableContextMenu)
-            document.addEventListener("contextmenu", (event) => { event.preventDefault(); });
+        document.addEventListener("keydown", (event) => { this.OnKeyButtonEvent(event, true); });
+        document.addEventListener("keyup", (event) => { this.OnKeyButtonEvent(event, false); });
         this.OnDraw();
     }
     GetPosition() { return this.mousePos.Copy(); }
-    IsHeld(mouseButton = MouseButton.Left) { return this.heldButtonSet.has(mouseButton); }
-    IsTapped(mouseButton = MouseButton.Left) { return this.IsPressStateActiveNow(mouseButton, false); }
-    IsReleased(mouseButton = MouseButton.Left) { return this.IsPressStateActiveNow(mouseButton, true); }
-    IsPressStateActiveNow(mouseButton, releasing) {
+    IsHeld(mouseButton) { return this.heldButtonSet.has(mouseButton); }
+    IsTapped(mouseButton) { return this.IsPressStateActiveNow(mouseButton, false); }
+    IsReleased(mouseButton) { return this.IsPressStateActiveNow(mouseButton, true); }
+    IsPressStateActiveNow(checkedButton, releasing) {
         let usedButtonMap = releasing ? this.releasedButtonMap : this.pressedButtonMap;
-        let hasPressedBefore = usedButtonMap.has(mouseButton);
+        let hasPressedBefore = usedButtonMap.has(checkedButton);
         if (!hasPressedBefore)
             return false;
-        let framesSinceLastPressed = usedButtonMap.get(mouseButton);
+        let framesSinceLastPressed = usedButtonMap.get(checkedButton);
         return framesSinceLastPressed === 1;
     }
     GetScrollDir() { return this.scrollDirection; }
     IsScrolling() { return this.scrollDirection.y != 0; }
-    OnButtonPress(mouseEvent) {
+    OnMouseButtonPress(mouseEvent) {
         for (let i = 0; i < mousePressButtons.length; i++) {
             let buttonValue = 2 ** i;
             let isCurrentButtonPressed = (mouseEvent.buttons & buttonValue) !== 0;
@@ -229,14 +308,34 @@ export class MouseState {
             this.heldButtonSet.add(currentButton);
         }
     }
-    OnButtonRelease(mouseEvent) {
+    OnMouseButtonRelease(mouseEvent) {
         let releasedButton = mouseReleaseButtons[mouseEvent.button];
         this.releasedButtonMap.set(releasedButton, 0);
         this.heldButtonSet.delete(releasedButton);
     }
     OnScroll(wheelEvent) {
-        this.scrollDirection = new Vec2(wheelEvent.deltaX, wheelEvent.deltaY);
+        this.scrollDirection = new Vec2(wheelEvent.deltaX, wheelEvent.deltaY).Sign();
         this.framesSinceScrolled = 0;
+    }
+    OnKeyButtonEvent(keyboardEvent, isPress) {
+        let affectedKey = this.GetResolvedFromKeyboardEvent(keyboardEvent);
+        if (isPress) {
+            this.pressedButtonMap.set(affectedKey, 0);
+            this.heldButtonSet.add(affectedKey);
+            return;
+        }
+        this.releasedButtonMap.set(affectedKey, 0);
+        this.heldButtonSet.delete(affectedKey);
+    }
+    GetResolvedFromKeyboardEvent(keyboardEvent) {
+        let resolvedKeyEnum = new Map(Object.entries(ResolvedKey)), reversedEnumMap = ReverseMap(resolvedKeyEnum);
+        let pressedKeyAsStr = keyboardEvent.key;
+        let keyWasRecognized = reversedEnumMap.has(pressedKeyAsStr);
+        if (!keyWasRecognized)
+            return ResolvedKey.Unknown;
+        let pressedMemberAsStr = reversedEnumMap.get(pressedKeyAsStr);
+        let currentKeyMember = GetEnumValueFromName(ResolvedKey, pressedMemberAsStr);
+        return currentKeyMember;
     }
     OnDraw() {
         if (this.framesSinceScrolled > 0)
@@ -269,7 +368,7 @@ export class MouseState {
         }
     }
 }
-export let activeMouse = new MouseState();
+export let inputManager = new InputDeviceManager();
 function OnStart() {
     if (!doesContainFSJson)
         return;
@@ -376,6 +475,15 @@ export function IsNumber(ch) {
 export function IsSymbol(ch) {
     return ch.length === 1 && !IsLetter(ch) && !IsNumber(ch);
 }
+export function ReverseMap(sampleMap) {
+    let reversedMap = new Map();
+    let mapKeyEntries = [...sampleMap.keys()], mapValueEntries = [...sampleMap.values()];
+    for (let i = 0; i < sampleMap.size; i++) {
+        let currentMapKey = mapKeyEntries[i], currentMapValue = mapValueEntries[i];
+        reversedMap.set(currentMapValue, currentMapKey);
+    }
+    return reversedMap;
+}
 export function Log(base, result) { return Math.log(result) / Math.log(base); }
 export function GetProperty(element, propertyStr) {
     let computedPlaneStyle = getComputedStyle(element);
@@ -394,6 +502,7 @@ export function GetVectorPropertyPX(element, propertyStr) {
 }
 export function GetFromRoot(propertyStr) { return GetProperty(document.documentElement, propertyStr); }
 export function GetFromRootPX(propertyStr) { return GetNumericPixels(GetFromRoot(propertyStr)); }
+export function GetNumberFromRoot(propertyStr) { return Number(GetFromRoot(propertyStr)); }
 export function SetProperty(element, propertyStr, propertyValue) {
     if (element === null)
         return;
@@ -493,4 +602,5 @@ export function IsMouseInsideElement(element) {
 }
 export const milisecondsInSecond = 1000;
 export function GetSecondsSince(timePoint) { return (performance.now() - timePoint) / milisecondsInSecond; }
+export function Fract(number) { return number - Math.floor(number); }
 OnStart();

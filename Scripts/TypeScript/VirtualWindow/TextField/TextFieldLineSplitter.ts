@@ -49,16 +49,16 @@ export class TextFieldTextStyle {
     public fontSize: string = "";
     public fontFamily: string = "";
 
-    public constructor(expressionField: TextField | null = null) {
-        if (expressionField === null) return;
-        this.maximumLineWidth = this.GetTextFieldMaximumWidth(expressionField);
-        this.fontSize = Utils.GetFromRoot("--expression-field-font-size");
-        this.fontFamily = Utils.GetFromRoot("--expression-field-font-family");
+    public constructor(textField: TextField | null = null) {
+        if (textField === null) return;
+        this.maximumLineWidth = this.GetTextFieldMaximumWidth(textField);
+        this.fontSize = Utils.GetFromRoot("--text-field-font-size");
+        this.fontFamily = Utils.GetFromRoot("--text-field-font-family");
     }
 
-    private GetTextFieldMaximumWidth(expressionField: TextField): number {
-        let textFieldWidth: number = Utils.GetPropertyPX(expressionField.expressionTextField, "width"),
-            maxDistFromRightEdge: number = Utils.GetFromRootPX("--expression-field-min-dist-from-edge"),
+    private GetTextFieldMaximumWidth(textField: TextField): number {
+        let textFieldWidth: number = Utils.GetPropertyPX(textField.customTextField, "width"),
+            maxDistFromRightEdge: number = Utils.GetFromRootPX("--text-field-min-dist-from-edge"),
             textMaximumWidth: number = textFieldWidth - maxDistFromRightEdge;
 
         return textMaximumWidth;

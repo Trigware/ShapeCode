@@ -7,7 +7,7 @@ export enum WindowElementType {
 }
 
 export enum WindowElementAttribute {
-    Unknown = -1, Title, Default
+    Unknown = -1, Title, Default, Inline
 }
 
 export class WindowElementData {

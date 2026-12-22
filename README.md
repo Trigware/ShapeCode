@@ -1,10 +1,10 @@
 # ShapeCode
 
-<a href="https://trigware.github.io/FlowgorithmEditor/">
-  <img src="Assets/ShapeCodeLogo.png" alt="ShapeCode logo">
+<a href="https://trigware.github.io/ShapeCode/">
+  <img src="Assets/Images/ShapeCodeLogo.png" alt="ShapeCode logo">
 </a>
 
-[**ShapeCode**](https://trigware.github.io/FlowgorithmEditor/) is a browser-based flowchart editor and a modern alternative to [Flowgorithm](http://www.flowgorithm.org).
+[**ShapeCode**](https://trigware.github.io/ShapeCode/) is a browser-based flowchart editor and a modern alternative to [Flowgorithm](http://www.flowgorithm.org).
 It's a learning tool designed to teach the basics of programming and algorithms. It improves on its predecessor with a focus on _user experience_, more dynamic camera controls, (planned) mobile support and
 new concepts that weren't present in the original.
 
@@ -32,8 +32,8 @@ you can immediatly run it in localhost without needing TypeScript.
 
 ### Instructions
 1. Get into a directory in what you want to open the project in
-2. ``git clone https://github.com/Trigware/FlowgorithmEditor.git`` (or download it here)
-3. ``cd FlowgorithmEditor``
+2. ``git clone https://github.com/Trigware/ShapeCode.git`` (or download it here)
+3. ``cd ShapeCode``
 4. ``python -m http.server 8000`` (or use VSCode LiveServer extension / equivalent)
 
 ## Roadmap
