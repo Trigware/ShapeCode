@@ -2,7 +2,7 @@ export class Vec2 {
     public x: number = 0;
     public y: number = 0;
 
-    public constructor(x: number, y: number) { this.x = x; this.y = y; }
+    public constructor(x: number, y: number = x) { this.x = x; this.y = y; }
     public static Zero() { return new Vec2(0, 0); }
 
     public Plus(x: number, y: number): Vec2; public Plus(other: Vec2): Vec2; public Plus(x: number | Vec2, y: number | null = null): Vec2 {
@@ -589,6 +589,12 @@ export function InsertStr(inputStr: string, charIndex: number, replacementStr: s
 export function MultiplyStr(inputStr: string, timesMultipled: number): string {
     let resultStr: string = "";
     for (let i: number = 0; i < timesMultipled; i++) resultStr += inputStr;
+    return resultStr;
+}
+
+export function ReplaceStrWith(inputStr: string, replaceStart: number, replacedLength: number, replacementStr: string): string {
+    let resultStr: string = RemoveStr(inputStr, replaceStart, replacedLength);
+    resultStr = InsertStr(resultStr, replaceStart, replacementStr);
     return resultStr;
 }
 

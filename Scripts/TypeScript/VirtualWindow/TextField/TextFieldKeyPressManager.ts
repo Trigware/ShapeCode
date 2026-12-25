@@ -4,9 +4,49 @@ import { TextFieldTextStyle } from "./TextFieldLineSplitter.js";
 
 const keysTiedToShortcutEvents: string[] = ['c', 'v', 'x'];
 
+abstract class TextAction {
+    public constructor(public textField: TextField) {}
+    public Undo(): void { this.textField.keyPressManager.undoActionStack.push(this); this.textField.caretPosition = this.UndoAction(); }
+    public Redo(): void { this.textField.keyPressManager.takenActions.push(this); this.textField.caretPosition = this.RedoAction(); }
+
+    protected abstract UndoAction(): number;
+    protected abstract RedoAction(): number;
+}
+
+class InsertionEvent extends TextAction {
+    public constructor(textField: TextField, public insertedText: string, public replacedText: string, public insertionStartIndex: number) { super(textField); }
+
+    protected UndoAction(): number {
+        this.textField.fieldText = Utils.ReplaceStrWith(this.textField.fieldText, this.insertionStartIndex, this.insertedText.length, this.replacedText);
+        return this.insertionStartIndex + this.replacedText.length;
+    }
+
+    protected RedoAction(): number {
+        this.textField.fieldText = Utils.ReplaceStrWith(this.textField.fieldText, this.insertionStartIndex, this.replacedText.length, this.insertedText);
+        return this.insertionStartIndex + this.insertedText.length;
+    }
+}
+
+class DeletionEvent extends TextAction {
+    public constructor(textField: TextField, public deletedText: string, public deletionStartIndex: number) { super(textField); }
+
+    protected UndoAction(): number {
+        this.textField.fieldText = Utils.InsertStr(this.textField.fieldText, this.deletionStartIndex, this.deletedText);
+        return this.deletionStartIndex + this.deletedText.length;
+    }
+
+    protected RedoAction(): number {
+        
+        this.textField.fieldText = Utils.RemoveStr(this.textField.fieldText, this.deletionStartIndex, this.deletedText.length);
+        return this.deletionStartIndex;
+    }
+}
+
 export class TextFieldKeyPressManager {
     private textField: TextField | null = null;
     public timeAtLastKeyPress: number = 0;
+    public takenActions: TextAction[] = [];
+    public undoActionStack: TextAction[] = [];
 
     public constructor(textField: TextField) { this.textField = textField; }
 
@@ -39,7 +79,22 @@ export class TextFieldKeyPressManager {
             case "ArrowLeft": this.HandleHorizontalArrowKeyPress(true, keyboardEvent.shiftKey); return;
             case "ArrowRight": this.HandleHorizontalArrowKeyPress(false, keyboardEvent.shiftKey); return;
         }
+
+        let isUndoing: boolean = keyboardEvent.ctrlKey && keyboardEvent.key === 'z', isRedoing: boolean = keyboardEvent.ctrlKey && keyboardEvent.key === 'y';
+        let isTextActionEvent: boolean = isUndoing || isRedoing;
+        if (isTextActionEvent) this.HandleTextActionEvent(isUndoing);
     }
+
+    public HandleTextActionEvent(isUndoing: boolean) {
+        let actionStack: TextAction[] = isUndoing ? this.takenActions : this.undoActionStack;
+        if (actionStack.length === 0) return;
+
+        let latestAction: TextAction = actionStack.pop()!;
+        if (isUndoing) latestAction.Undo();
+        else latestAction.Redo();
+    }
+
+    private AddTextActionEvent(textAction: TextAction) { this.takenActions.push(textAction); }
 
     public HandlePostKeyTyped() {
         if (this.textField === null) return;
@@ -162,7 +217,13 @@ export class TextFieldKeyPressManager {
 
     public HandleDeletionKeyPress(pressedBackspace: boolean = true) {
         if (this.textField === null) return;
-        if (this.textField.isSelecting) { this.RemoveSelectedText(); return; }
+        if (this.textField.isSelecting) {
+            let selectionRange: Utils.Vec2 = this.textField.GetSelectingRange();
+            let deletedText: string = this.textField.fieldText.substring(selectionRange.x, selectionRange.y);
+            let deletionEvent: DeletionEvent = new DeletionEvent(this.textField, deletedText, selectionRange.x);
+            this.AddTextActionEvent(deletionEvent);
+            this.RemoveSelectedText(); return;
+        }
 
         let caretOffset: number = pressedBackspace ? -1 : 0, deletionOffset: number = caretOffset;
         this.textField.fieldText = Utils.RemoveStr(this.textField.fieldText, this.textField.caretPosition + deletionOffset);
@@ -202,8 +263,15 @@ export class TextFieldKeyPressManager {
         event.preventDefault();
         let pastedText: string = event.clipboardData?.getData("text/plain") ?? "";
         if (this.textField.isInlined) pastedText = pastedText.replace('\n', "").replace('\r', "");
-        let caretLineBeforePaste: number = this.textField.GetCaretAbsoluteVectorPosition().y;
 
+        let replacedText: string = "";
+        let selectingRange: Utils.Vec2 = this.textField.GetSelectingRange();
+        if (this.textField.isSelecting) replacedText = this.textField.fieldText.substring(selectingRange.x, selectingRange.y);
+        let pasteStartIndex: number = this.textField.isSelecting ? selectingRange.x : this.textField.caretPosition;
+        let pasteEvent: InsertionEvent = new InsertionEvent(this.textField, pastedText, replacedText, pasteStartIndex);
+
+        this.AddTextActionEvent(pasteEvent);
+        let caretLineBeforePaste: number = this.textField.GetCaretAbsoluteVectorPosition().y;
         this.AppendStrToField(pastedText);
         this.DetectAndHandleCameraChanges(caretLineBeforePaste);
         this.HandlePostKeyTyped();

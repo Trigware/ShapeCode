@@ -1,7 +1,7 @@
 export class Vec2 {
     x = 0;
     y = 0;
-    constructor(x, y) { this.x = x; this.y = y; }
+    constructor(x, y = x) { this.x = x; this.y = y; }
     static Zero() { return new Vec2(0, 0); }
     Plus(x, y = null) {
         if (x instanceof Vec2)
@@ -591,6 +591,11 @@ export function MultiplyStr(inputStr, timesMultipled) {
     let resultStr = "";
     for (let i = 0; i < timesMultipled; i++)
         resultStr += inputStr;
+    return resultStr;
+}
+export function ReplaceStrWith(inputStr, replaceStart, replacedLength, replacementStr) {
+    let resultStr = RemoveStr(inputStr, replaceStart, replacedLength);
+    resultStr = InsertStr(resultStr, replaceStart, replacementStr);
     return resultStr;
 }
 export function GetElementPos(element) {
