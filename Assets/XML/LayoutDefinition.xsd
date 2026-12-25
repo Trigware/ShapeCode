@@ -65,8 +65,11 @@
 
     <xs:element name="expression">
         <xs:complexType mixed="false">
-            <xs:attribute name="default" use="optional" type="xs:string"></xs:attribute>
-            <xs:attribute name="inline" use="optional" type="xs:boolean"></xs:attribute>
+            <xs:simpleContent>
+                <xs:extension base="xs:string">
+                    <xs:attribute name="inline" use="optional" type="xs:boolean"></xs:attribute>
+                </xs:extension>
+            </xs:simpleContent>
         </xs:complexType>
     </xs:element>
 

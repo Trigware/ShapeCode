@@ -5,10 +5,24 @@ export class Vec2 {
     public constructor(x: number, y: number) { this.x = x; this.y = y; }
     public static Zero() { return new Vec2(0, 0); }
 
-    public Plus(x: number, y: number): Vec2 { return new Vec2(this.x + x, this.y + y); }
-    public Minus(x: number, y: number): Vec2 { return new Vec2(this.x - x, this.y - y); }
-    public Times(x: number, y: number = x): Vec2 { return new Vec2(this.x * x, this.y * y); }
-    public Divide(x: number, y: number = x): Vec2 { return new Vec2(this.x / x, this.y / y); }
+    public Plus(x: number, y: number): Vec2; public Plus(other: Vec2): Vec2; public Plus(x: number | Vec2, y: number | null = null): Vec2 {
+        if (x instanceof Vec2) return new Vec2(this.x + x.x, this.y + x.y); return new Vec2(this.x + x, this.y + (y ?? 0));
+    }
+
+    public Minus(x: number, y: number): Vec2; public Minus(other: Vec2): Vec2; public Minus(x: number | Vec2, y: number | null = null): Vec2 {
+        if (x instanceof Vec2) return new Vec2(this.x - x.x, this.y - x.y); return new Vec2(this.x - x, this.y - (y ?? 0));
+    }
+
+    public Times(x: number): Vec2; public Times(x: number, y: number): Vec2;
+    public Times(other: Vec2): Vec2; public Times(x: number | Vec2, y: number | null = typeof x === "number" ? x : null): Vec2 {
+        if (x instanceof Vec2) return new Vec2(this.x * x.x, this.y * x.y); return new Vec2(this.x * x, this.y * (y ?? 1));
+    }
+
+    public Divide(x: number): Vec2; public Divide(x: number, y: number): Vec2;
+    public Divide(other: Vec2): Vec2; public Divide(x: number | Vec2, y: number | null = typeof x === "number" ? x : null): Vec2 {
+        if (x instanceof Vec2) return new Vec2(this.x / x.x, this.y / x.y); return new Vec2(this.x / x, this.y / (y ?? 1));
+    }
+
     public Negate(): Vec2 { return new Vec2(-this.x, -this.y); }
 
     public static FromAngleDeg(angleDegrees: number): Vec2 { return Vec2.FromAngleRad(DegToRad(angleDegrees)); }
@@ -18,7 +32,6 @@ export class Vec2 {
 
     public Equals(other: Vec2): boolean { return this.x === other.x && this.y === other.y; }
     public ToString(): string { return `(x: ${this.x}, y: ${this.y})`; }
-    public Print() { console.log(this.ToString()); }
     public Copy(): Vec2 {
         let copiedVector: Vec2 = Vec2.Zero();
         copiedVector.x = this.x; copiedVector.y = this.y;

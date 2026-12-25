@@ -104,7 +104,8 @@ export class WindowGenerationManager {
     }
 
     private CreateTextField(elementData: WindowElementData, textFieldParent: HTMLDivElement): Utils.Vec2 {
-        let textFieldElements: TextField = new TextField(elementData, textFieldParent, this.currentPositionAnchor);
+        let isFieldInlined: boolean = elementData.Get(WindowElementAttribute.Inline) === "true";
+        let textFieldElements: TextField = new TextField(elementData, textFieldParent, this.currentPositionAnchor, isFieldInlined);
         this.textFields.push(textFieldElements);
         textFieldElements.OnUpdate();
         return textFieldElements.GetSize();
@@ -229,7 +230,7 @@ export class WindowGenerationManager {
 
             currentTextField.SetCaretPositionPX();
             currentTextField.lineSplitter.UpdateTextSplitByLines(currentTextField);
-            currentTextField.keyPressManager.UpdateCameraYPos();
+            currentTextField.keyPressManager.UpdateCameraPos();
             currentTextField.UpdateFieldContentElements();
         }
     }

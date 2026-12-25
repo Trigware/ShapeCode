@@ -3,10 +3,26 @@ export class Vec2 {
     y = 0;
     constructor(x, y) { this.x = x; this.y = y; }
     static Zero() { return new Vec2(0, 0); }
-    Plus(x, y) { return new Vec2(this.x + x, this.y + y); }
-    Minus(x, y) { return new Vec2(this.x - x, this.y - y); }
-    Times(x, y = x) { return new Vec2(this.x * x, this.y * y); }
-    Divide(x, y = x) { return new Vec2(this.x / x, this.y / y); }
+    Plus(x, y = null) {
+        if (x instanceof Vec2)
+            return new Vec2(this.x + x.x, this.y + x.y);
+        return new Vec2(this.x + x, this.y + (y ?? 0));
+    }
+    Minus(x, y = null) {
+        if (x instanceof Vec2)
+            return new Vec2(this.x - x.x, this.y - x.y);
+        return new Vec2(this.x - x, this.y - (y ?? 0));
+    }
+    Times(x, y = typeof x === "number" ? x : null) {
+        if (x instanceof Vec2)
+            return new Vec2(this.x * x.x, this.y * x.y);
+        return new Vec2(this.x * x, this.y * (y ?? 1));
+    }
+    Divide(x, y = typeof x === "number" ? x : null) {
+        if (x instanceof Vec2)
+            return new Vec2(this.x / x.x, this.y / x.y);
+        return new Vec2(this.x / x, this.y / (y ?? 1));
+    }
     Negate() { return new Vec2(-this.x, -this.y); }
     static FromAngleDeg(angleDegrees) { return Vec2.FromAngleRad(DegToRad(angleDegrees)); }
     static FromAngleRad(angleRadians) { return new Vec2(Math.cos(angleRadians), Math.sin(angleRadians)); }
@@ -14,7 +30,6 @@ export class Vec2 {
     AsRadians() { return Math.atan2(this.y, this.x); }
     Equals(other) { return this.x === other.x && this.y === other.y; }
     ToString() { return `(x: ${this.x}, y: ${this.y})`; }
-    Print() { console.log(this.ToString()); }
     Copy() {
         let copiedVector = Vec2.Zero();
         copiedVector.x = this.x;

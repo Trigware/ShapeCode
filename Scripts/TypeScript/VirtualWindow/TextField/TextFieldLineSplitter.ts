@@ -73,7 +73,12 @@ export class LineSplitter {
     private textStyle: TextFieldTextStyle = new TextFieldTextStyle();
     private spaceWidth: number = 0;
 
-    public UpdateTextSplitByLines(textField: TextField): void {        
+    public UpdateTextSplitByLines(textField: TextField): void {
+        if (textField.isInlined) {
+            this.textSplitByLines = [textField.fieldText];
+            return;
+        }
+
         this.textSplitByLines.length = 0;
         this.textStyle = new TextFieldTextStyle(textField);
         this.spaceWidth = this.GetTextWidth(' ');

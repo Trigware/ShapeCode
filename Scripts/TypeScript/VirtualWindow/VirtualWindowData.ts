@@ -7,7 +7,7 @@ export enum WindowElementType {
 }
 
 export enum WindowElementAttribute {
-    Unknown = -1, Title, Default, Inline
+    Unknown = -1, Title, Inline
 }
 
 export class WindowElementData {
@@ -42,9 +42,15 @@ export class WindowElementData {
             currentSubElement.Parse(currentChild);
             this.subElements.push(currentSubElement);
         }
+
+        let hasNoChildren: boolean = currentElement.children.length === 0;
+        if (hasNoChildren) this.textContent = new ShapeContent(currentElement.textContent);
     }
 
-    public Get(attributeType: WindowElementAttribute): string { return this.attributeMap.get(attributeType)!; }
+    public Get(attributeType: WindowElementAttribute): string | null {
+        if (!this.attributeMap.has(attributeType)) return null;
+        return this.attributeMap.get(attributeType)!;
+    }
 }
 
 class TextStyleNode {

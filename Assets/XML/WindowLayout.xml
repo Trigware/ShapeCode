@@ -8,7 +8,7 @@
             <italic>You can have <lightbold>multiple lines</lightbold> in a single output message, if you use \n in a string.</italic>
         </summary>
         <section title="Message">
-            <expression default="(type in a message...)"/>
+            <expression>(type in a message...)</expression>
         </section>
     </edit>
     <edit name="Input">
@@ -21,7 +21,7 @@
         <section title="Input storage">
             <multiple>
                 <line>
-                    <expression default="(type in a variable or data structure location...)" inline="true"/>
+                    <expression inline="true">(type in a variable...)</expression>
                     <text>Input <variable>index</variable></text>
                 </line>
             </multiple>
@@ -36,7 +36,7 @@
             <italic>There are shorthands for special types of assignment in the <lightbold>Options section</lightbold>.</italic>
         </summary>
         <section title="Expression">
-            <expression/>
+            <expression inline="true">(type in a variable...)</expression>
             <expression/>
             <note>
                 This allows you to store the same value in multiple places.
@@ -102,7 +102,7 @@
             <italic>You can simplify conditions by storing them in <lightbold>boolean variables</lightbold>.</italic>
         </summary>
         <section title="Condition">
-            <expression default="(type in a condition...)"/>
+            <expression>(type in a condition...)</expression>
         </section>
     </edit>
     <edit name="While">
@@ -112,7 +112,7 @@
             The code block will repeat until the condition is false. If it is false from the beginning no instructions from the block will be run.
         </summary>
         <section title="Condition">
-            <expression default="(type in a condition...)"/>
+            <expression>(type in a condition...)</expression>
         </section>
     </edit>
     <edit name="Do">
@@ -122,7 +122,7 @@
             The code block inside do while will run at least once, then it will stop if the condition is false.
         </summary>
         <section title="Condition">
-            <expression default="(type in a condition...)"/>
+            <expression>(type in a condition...)</expression>
         </section>
     </edit>
     <edit name="For">
@@ -133,12 +133,24 @@
             Range start, end, step size and direction along with the counter are all configurable.
         </summary>
         <section title="Mandatory">
-            <line><text>Variable: </text><expression/></line>
-            <line><text>End: </text><expression/></line>
+            <line>
+                <text>Variable: </text>
+                <expression inline="true"/>
+            </line>
+            <line>
+                <text>End: </text>
+                <expression inline="true"/>
+            </line>
         </section>
         <section title="Optional">
-            <line><text>Start: </text><expression/></line>
-            <line><text>Step size:</text><expression/></line>
+            <line>
+                <text>Start: </text>
+                <expression inline="true"/>
+            </line>
+            <line>
+                <text>Step size:</text>
+                <expression inline="true"/>
+            </line>
         </section>
     </edit>
     <edit name="Breakpoint">

@@ -92,7 +92,8 @@ export class WindowGenerationManager {
         this.currentPositionAnchor.y += generatedElementSize.y;
     }
     CreateTextField(elementData, textFieldParent) {
-        let textFieldElements = new TextField(elementData, textFieldParent, this.currentPositionAnchor);
+        let isFieldInlined = elementData.Get(WindowElementAttribute.Inline) === "true";
+        let textFieldElements = new TextField(elementData, textFieldParent, this.currentPositionAnchor, isFieldInlined);
         this.textFields.push(textFieldElements);
         textFieldElements.OnUpdate();
         return textFieldElements.GetSize();
@@ -202,7 +203,7 @@ export class WindowGenerationManager {
             Utils.SetPropertyPX(currentTextField.textFieldParent, "--field-size-x", textFieldWidth);
             currentTextField.SetCaretPositionPX();
             currentTextField.lineSplitter.UpdateTextSplitByLines(currentTextField);
-            currentTextField.keyPressManager.UpdateCameraYPos();
+            currentTextField.keyPressManager.UpdateCameraPos();
             currentTextField.UpdateFieldContentElements();
         }
     }

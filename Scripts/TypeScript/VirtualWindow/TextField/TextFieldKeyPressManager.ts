@@ -1,5 +1,6 @@
 import * as Utils from "@Utils"
 import type { TextField } from "./TextFieldOwner.js"
+import { TextFieldTextStyle } from "./TextFieldLineSplitter.js";
 
 const keysTiedToShortcutEvents: string[] = ['c', 'v', 'x'];
 
@@ -14,7 +15,7 @@ export class TextFieldKeyPressManager {
 
         let caretLineBeforeKeyPress: number = this.textField.GetCaretAbsoluteVectorPosition().y;
         this.HandleKeyboardEvent(keyboardEvent);
-        this.HandleCaretLineBehaviour(caretLineBeforeKeyPress);
+        this.DetectAndHandleCameraChanges(caretLineBeforeKeyPress);
         this.HandlePostKeyTyped();
     }
 
@@ -34,7 +35,7 @@ export class TextFieldKeyPressManager {
             case "Escape": this.ResetSelection(); return;
             case "Backspace": this.HandleDeletionKeyPress(true); return;
             case "Delete": this.HandleDeletionKeyPress(false); return;
-            case "Enter": this.AppendStrToField('\n'); return;
+            case "Enter": if (!this.textField.isInlined) this.AppendStrToField('\n'); return;
             case "ArrowLeft": this.HandleHorizontalArrowKeyPress(true, keyboardEvent.shiftKey); return;
             case "ArrowRight": this.HandleHorizontalArrowKeyPress(false, keyboardEvent.shiftKey); return;
         }
@@ -44,36 +45,95 @@ export class TextFieldKeyPressManager {
         if (this.textField === null) return;
 
         let isContentEmpty: boolean = this.textField.fieldText.length === 0;
-        Utils.SetProperty(this.textField.defaultTextContainer, "display", isContentEmpty ? "inline" : "none");
+        Utils.SetProperty(this.textField.defaultTextContainer, "display", isContentEmpty ? "inline-block" : "none");
         this.timeAtLastKeyPress = performance.now();
 
         this.textField.UpdateFieldContentElements();
         this.textField.SetCaretPositionPX();
     }
 
-    private HandleCaretLineBehaviour(caretLineBeforeKeyPress: number) {
-        if (this.textField === null) return;
+    private DetectAndHandleCameraChanges(caretLineBeforeKeyPress: number) {
+        if (this.textField === null || this.textField.textFieldParent === null) return;
 
         this.textField.lineSplitter.UpdateTextSplitByLines(this.textField);
         let caretLineAfterKeyPress: number = this.textField.GetCaretAbsoluteVectorPosition().y;
         let caretLineDiff: number = caretLineAfterKeyPress - caretLineBeforeKeyPress;
+        let horizonzallyOverflownGlyphsCount: number = this.GetHorizontallyOverflownGlyphsCount();
+        this.UpdateCameraHorizontalPos(horizonzallyOverflownGlyphsCount);
         if (caretLineDiff === 0) return;
 
-        let relativeCaretYPos: number = caretLineAfterKeyPress - this.textField.cameraYPos;
+        let relativeCaretYPos: number = caretLineAfterKeyPress - this.textField.cameraPos.y;
         let maxVisibleLineCount: number = this.textField.GetMaxLineCount();
         let moveCameraDownwards: boolean = Math.sign(caretLineDiff) === 1;
         let willMoveCamera: boolean = moveCameraDownwards && relativeCaretYPos >= maxVisibleLineCount || !moveCameraDownwards && relativeCaretYPos < 0;
-        if (willMoveCamera) this.UpdateCameraYPos(caretLineDiff);
-        this.UpdateCameraYPos();
+
+        if (willMoveCamera) this.UpdateCameraVerticalPos(caretLineDiff);
+        this.UpdateCameraVerticalPos();
     }
 
-    public UpdateCameraYPos(cameraDiff: number = 0) {
+    public GetHorizontallyOverflownGlyphsCount(): number {
+        if (this.textField === null || !this.textField.isInlined) return 0;
+
+        let cameraXPos: number = this.textField.cameraPos.x, caretPos: number = this.textField.caretPosition;
+        let caretToCameraDiff: number = caretPos - cameraXPos;
+        let isCaretBeforeField: boolean = caretToCameraDiff < 0;
+        if (isCaretBeforeField) return caretToCameraDiff;
+
+        let textStyle: TextFieldTextStyle = new TextFieldTextStyle(this.textField);
+        let visibleTextUpToCaret: string = this.textField.fieldText.substring(cameraXPos, caretPos);
+        let upToCaretWidth: number = textStyle.GetTextWidth(visibleTextUpToCaret);
+        let textFieldWidth: number = Utils.GetPropertyPX(this.textField.textFieldParent, "--field-size-x");
+        let isCaretAfterField: boolean = upToCaretWidth > textFieldWidth;
+        if (!isCaretAfterField) return 0;
+
+        for (let textEndIndex: number = 1; textEndIndex <= visibleTextUpToCaret.length; textEndIndex++) {
+            let currentSectionText: string = visibleTextUpToCaret.substring(0, textEndIndex);
+            let currentSectionWidth: number = textStyle.GetTextWidth(currentSectionText);
+            let hasCurrentSectionExceededFieldBounds: boolean = currentSectionWidth > textFieldWidth;
+            if (!hasCurrentSectionExceededFieldBounds) continue;
+
+            let textLengthDiff: number = visibleTextUpToCaret.length - currentSectionText.length;
+            return textLengthDiff + 1;
+        }
+
+        return 0;
+    }
+
+    public UpdateCameraPos(cameraDiff: Utils.Vec2 = Utils.Vec2.Zero()) {
+        this.UpdateCameraHorizontalPos(cameraDiff.x);
+        this.UpdateCameraVerticalPos(cameraDiff.y);
+    }
+
+    private UpdateCameraHorizontalPos(cameraDiff: number = 0) {
+        if (this.textField === null) return;
+
+        let updatedCameraX: number = this.textField.cameraPos.x + cameraDiff;
+        let textStyle: TextFieldTextStyle = new TextFieldTextStyle(this.textField);
+        let textFieldWidth: number = Utils.GetPropertyPX(this.textField.textFieldParent, "--field-size-x");
+        let currentSegmentWidth: number = 0, maximumCameraX: number = 0;
+
+        for (let i: number = this.textField.fieldText.length - 1; i >= 0; i--) {
+            let ch: string = this.textField.fieldText[i];
+            let currentCharWidth: number = textStyle.GetTextWidth(ch);
+            currentSegmentWidth += currentCharWidth;
+
+            let hasSegmentExceededWidth: boolean = currentSegmentWidth > textFieldWidth;
+            if (!hasSegmentExceededWidth) continue;
+
+            maximumCameraX = i + 1;
+            break;
+        }
+
+        this.textField.cameraPos.x = Utils.Clamp(updatedCameraX, 0, maximumCameraX);
+    }
+
+    private UpdateCameraVerticalPos(cameraDiff: number = 0) {
         if (this.textField === null) return;
 
         let maxCameraYPos: number = this.GetMaxCameraY();
-        let summedCameraY: number = Utils.Clamp(this.textField.cameraYPos + this.textField.cameraYOffset + cameraDiff, 0, maxCameraYPos);
-        this.textField.cameraYPos = Math.floor(summedCameraY);
-        this.textField.cameraYOffset = Utils.Fract(summedCameraY);
+        let summedCameraY: number = Utils.Clamp(this.textField.cameraPos.y + this.textField.cameraOffset.y + cameraDiff, 0, maxCameraYPos);
+        this.textField.cameraPos.y = Math.floor(summedCameraY);
+        this.textField.cameraOffset.y = Utils.Fract(summedCameraY);
         this.HandlePostKeyTyped();
     }
 
@@ -141,10 +201,11 @@ export class TextFieldKeyPressManager {
 
         event.preventDefault();
         let pastedText: string = event.clipboardData?.getData("text/plain") ?? "";
+        if (this.textField.isInlined) pastedText = pastedText.replace('\n', "").replace('\r', "");
         let caretLineBeforePaste: number = this.textField.GetCaretAbsoluteVectorPosition().y;
 
         this.AppendStrToField(pastedText);
-        this.HandleCaretLineBehaviour(caretLineBeforePaste);
+        this.DetectAndHandleCameraChanges(caretLineBeforePaste);
         this.HandlePostKeyTyped();
     }
 
@@ -154,7 +215,7 @@ export class TextFieldKeyPressManager {
 
         this.CopySelectedText(event);
         this.HandleDeletionKeyPress();
-        this.HandleCaretLineBehaviour(caretLineBeforeCut);
+        this.DetectAndHandleCameraChanges(caretLineBeforeCut);
         this.HandlePostKeyTyped();
     }
 

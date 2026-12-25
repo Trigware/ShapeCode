@@ -20,8 +20,7 @@ export var WindowElementAttribute;
 (function (WindowElementAttribute) {
     WindowElementAttribute[WindowElementAttribute["Unknown"] = -1] = "Unknown";
     WindowElementAttribute[WindowElementAttribute["Title"] = 0] = "Title";
-    WindowElementAttribute[WindowElementAttribute["Default"] = 1] = "Default";
-    WindowElementAttribute[WindowElementAttribute["Inline"] = 2] = "Inline";
+    WindowElementAttribute[WindowElementAttribute["Inline"] = 1] = "Inline";
 })(WindowElementAttribute || (WindowElementAttribute = {}));
 export class WindowElementData {
     subElements = [];
@@ -54,8 +53,15 @@ export class WindowElementData {
             currentSubElement.Parse(currentChild);
             this.subElements.push(currentSubElement);
         }
+        let hasNoChildren = currentElement.children.length === 0;
+        if (hasNoChildren)
+            this.textContent = new ShapeContent(currentElement.textContent);
     }
-    Get(attributeType) { return this.attributeMap.get(attributeType); }
+    Get(attributeType) {
+        if (!this.attributeMap.has(attributeType))
+            return null;
+        return this.attributeMap.get(attributeType);
+    }
 }
 class TextStyleNode {
     associatedContent = new ShapeContent();

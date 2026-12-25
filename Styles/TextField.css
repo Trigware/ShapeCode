@@ -14,7 +14,7 @@
     outline: 0; opacity: 0;
 
     border: var(--text-field-border-size) solid #222222;
-    padding: var(--text-field-padding-y) var(--text-field-padding-x);
+    padding: calc(var(--text-field-padding-y) + var(--inline-field-padding-y)) var(--text-field-padding-x);
 }
 
 .CustomTextField {
@@ -26,11 +26,11 @@
     color: #444444;
     
     border: var(--text-field-border-size) solid #555555;
-    padding: var(--text-field-padding-y) var(--text-field-padding-x);
+    padding: calc(var(--text-field-padding-y) + var(--inline-field-padding-y)) var(--text-field-padding-x);
     white-space: pre-wrap;
     
     overflow-wrap: break-word;
-    overflow-y: hidden;
+    overflow: hidden;
     border-radius: 6px;
     opacity: 1;
 
@@ -51,6 +51,8 @@
 .TextFieldDefault {
     font-style: italic;
     opacity: 0.7;
+    translate: 0 var(--text-y-offset);
+    white-space: nowrap;
 }
 
 .CustomTextField:has(+ .HiddenTextField:focus) {
@@ -72,12 +74,12 @@
 
     background-color: black;
     border: none;
-    translate: var(--caret-pos-x) calc(var(--caret-pos-y) + 1px);
+    translate: var(--caret-pos-x) calc(var(--caret-pos-y) + var(--text-y-offset, 0) + 1px);
 }
 
 .CustomFieldLinesContainer {
-    --text-offset: 0;
-    translate: 0 calc(var(--text-field-line-height) * var(--text-offset) * -1);
+    --camera-y-offset: 0;
+    translate: 0 calc(var(--text-field-line-height) * var(--camera-y-offset) * -1 + var(--text-y-offset, 0));
 }
 
 .CustomTextFieldLine {
