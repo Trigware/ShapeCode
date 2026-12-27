@@ -218,12 +218,37 @@ export enum ResolvedKey {
     KeyO = "o", KeyP = "p", KeyQ = "q", KeyR = "r", KeyS = "s", KeyT = "t", KeyU = "u", KeyV = "v", KeyW = "w", KeyX = "x", KeyY = "y", KeyZ = "z",
     Key0 = "0", Key1 = "1", Key2 = "2", Key3 = "3", Key4 = "4", Key5 = "5", Key6 = "6", Key7 = "7", Key8 = "8", Key9 = "9",
 
-    Space = " ", Control = "Control", Meta = "Meta", CapsLock = "CapsLock", NumLock = "NumLock", ContextMenu = "ContextMenu",
-    Shift = "Shift", Tab = "Tab", Enter = "Enter", Backspace = "Backspace", Alt = "Alt", 
-    ArrowUp = "ArrowUp", ArrowDown = "ArrowDown", ArrowLeft = "ArrowLeft", ArrowRight = "ArrowRight",
-    Insert = "Insert", Home = "Home", PageUp = "PageUp", Delete = "Delete", End = "End", PageDown = "PageDown", 
+    Space = " ", Control = "control", Meta = "meta", CapsLock = "capslock", NumLock = "numlock", ContextMenu = "contextmenu",
+    Shift = "shift", Tab = "tab", Enter = "enter", Backspace = "backspace", Alt = "alt", 
+    ArrowUp = "arrowup", ArrowDown = "arrowdown", ArrowLeft = "arrowleft", ArrowRight = "arrowright",
+    Insert = "insert", Home = "home", PageUp = "pageup", Delete = "delete", End = "end", PageDown = "pagedown", 
     Plus = "+", Minus = "-", Times = "*", Divide = "/", Comma = ",", Semicolon = ";",
-    F1 = "F1", F2 = "F2", F3 = "F3", F4 = "F4", F5 = "F5", F6 = "F6", F7 = "F7", F8 = "F8", F9 = "F9", F10 = "F10", F11 = "F11", F12 = "F12"
+    F1 = "f1", F2 = "f2", F3 = "f3", F4 = "f4", F5 = "f5", F6 = "f6", F7 = "f7", F8 = "f8", F9 = "f9", F10 = "f10", F11 = "f11", F12 = "f12"
+}
+
+export function GetPrintedChar(resolvedKey: ResolvedKey): string {
+    let resolvedKeyStr: string = resolvedKey as string;
+    let keyAsStrLength: number = resolvedKeyStr.length;
+    if (keyAsStrLength <= 1) return resolvedKeyStr;
+
+    switch (resolvedKey) {
+        case ResolvedKey.Enter: return '\n';
+        case ResolvedKey.Tab: return '\t';
+        default: return "";
+    }
+}
+
+export function GetResolvedKeyFromKeyboardEvent(keyboardEvent: KeyboardEvent): ResolvedKey {
+    let resolvedKeyEnum: Map<string, string> = new Map(Object.entries(ResolvedKey)),
+        reversedEnumMap: Map<string, string> = ReverseMap(resolvedKeyEnum);
+    let pressedKeyAsStr: string = keyboardEvent.key.toLowerCase();
+
+    let keyWasRecognized: boolean = reversedEnumMap.has(pressedKeyAsStr);
+    if (!keyWasRecognized) return ResolvedKey.Unknown;
+
+    let pressedMemberAsStr: string = reversedEnumMap.get(pressedKeyAsStr)!;
+    let currentKeyMember: ResolvedKey = GetEnumValueFromName(ResolvedKey, pressedMemberAsStr)!;
+    return currentKeyMember;
 }
 
 const mousePressButtons: MouseButton[] = [MouseButton.Left, MouseButton.Right, MouseButton.Middle, MouseButton.Back, MouseButton.Forward],
@@ -297,22 +322,9 @@ export class InputDeviceManager {
     }
 
     private OnKeyButtonEvent(keyboardEvent: KeyboardEvent, isPress: boolean) {
-        let affectedKey: ResolvedKey = this.GetResolvedFromKeyboardEvent(keyboardEvent);
+        let affectedKey: ResolvedKey = GetResolvedKeyFromKeyboardEvent(keyboardEvent);
         if (isPress) { this.pressedButtonMap.set(affectedKey, 0); this.heldButtonSet.add(affectedKey); return; }
         this.releasedButtonMap.set(affectedKey, 0); this.heldButtonSet.delete(affectedKey);
-    }
-
-    private GetResolvedFromKeyboardEvent(keyboardEvent: KeyboardEvent): ResolvedKey {
-        let resolvedKeyEnum: Map<string, string> = new Map(Object.entries(ResolvedKey)),
-            reversedEnumMap: Map<string, string> = ReverseMap(resolvedKeyEnum);
-        let pressedKeyAsStr: string = keyboardEvent.key;
-
-        let keyWasRecognized: boolean = reversedEnumMap.has(pressedKeyAsStr);
-        if (!keyWasRecognized) return ResolvedKey.Unknown;
-
-        let pressedMemberAsStr: string = reversedEnumMap.get(pressedKeyAsStr)!;
-        let currentKeyMember: ResolvedKey = GetEnumValueFromName(ResolvedKey, pressedMemberAsStr)!;
-        return currentKeyMember;
     }
 
     private OnDraw() {

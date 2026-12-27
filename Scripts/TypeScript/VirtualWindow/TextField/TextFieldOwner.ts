@@ -1,10 +1,10 @@
 import * as Utils from "@Utils"
-import { WindowElementAttribute, WindowElementData } from "@Windows/VirtualWindowData.js"
+import { WindowElementData } from "@Windows/VirtualWindowData.js"
 
 import { LineSplitter, TextFieldTextStyle } from "./TextFieldLineSplitter.js"
 import { TextFieldKeyPressManager } from "./TextFieldKeyPressManager.js"
 
-const caretAnimationDuration: number = 1, durationThresholdForTyping: number = 0.35;
+const caretAnimationDuration: number = 1, durationThresholdForCaretVisiblity: number = 0.35;
 const selectedLineSegmentIndex: number = 1;
 const minimumScrollBarHeight: number = 0.1;
 const secondsUntilScrollBarColorLerpFinished: number = 0.5;
@@ -29,6 +29,7 @@ export class TextField {
     private timeAtFocused: number = 0;
     private timeAtScrollBarDragStarted: number = 0;
     private timeAtScrollBarDragEnded: number = 0;
+    private timeAtLastCaretDragged: number = 0;
     private previousScrollBarInteractionState: boolean = false;
     private isFocused: boolean = false;
     public lineSplitter: LineSplitter = new LineSplitter();
@@ -99,16 +100,22 @@ export class TextField {
         this.hiddenTextField.addEventListener("cut", (event: ClipboardEvent) => { this.keyPressManager.CutSelectedText(event); });
 
         this.hiddenTextField.addEventListener("focus", () => { this.isFocused = true; this.timeAtFocused = performance.now(); });
-        this.hiddenTextField.addEventListener("blur", () => { this.isFocused = false; this.isSelecting = false; this.keyPressManager.HandlePostKeyTyped(); })
+        this.hiddenTextField.addEventListener("blur", () => { this.isFocused = false; this.isSelecting = false; this.UpdateFieldContentElements(); })
     }
 
     public OnUpdate() {
         let timeSinceGrabbedFocus: number = Utils.GetSecondsSince(this.timeAtFocused),
-            timeSinceLastKeyPress: number = Utils.GetSecondsSince(this.keyPressManager.timeAtLastKeyPress);
+            timeSinceLastKeyPress: number = Utils.GetSecondsSince(this.keyPressManager.timeAtLastKeyPress),
+            timeSinceLastCaretDragged: number = Utils.GetSecondsSince(this.timeAtLastCaretDragged);
         
         let caretAnimationProgress: number = (timeSinceGrabbedFocus % caretAnimationDuration) / caretAnimationDuration;
-        let isCurrentlyTyping: boolean = timeSinceLastKeyPress < durationThresholdForTyping, isCaretVisibleForAnimation: boolean = caretAnimationProgress < 0.5;
-        let makeCaretVisible: boolean = this.isFocused && !this.isCaretOutOfBounds && (isCaretVisibleForAnimation || isCurrentlyTyping);
+        let isCurrentlyTyping: boolean = timeSinceLastKeyPress < durationThresholdForCaretVisiblity,
+            hasCaretBeenDraggedRecently: boolean = timeSinceLastCaretDragged < durationThresholdForCaretVisiblity,
+            isCaretVisibleForAnimation: boolean = caretAnimationProgress < 0.5;
+        
+        let isCaretInRegularState: boolean = this.isFocused && !this.isCaretOutOfBounds,
+            shouldCaretBeSeen: boolean = isCaretVisibleForAnimation || isCurrentlyTyping || hasCaretBeenDraggedRecently;
+        let makeCaretVisible: boolean = isCaretInRegularState && shouldCaretBeSeen;
 
         Utils.SetProperty(this.textCaretElement, "visibility", makeCaretVisible ? "visible" : "hidden");
         this.UpdateScrollBar();
@@ -181,6 +188,7 @@ export class TextField {
         }
 
         Utils.SetProperty(this.regularTextContainer, "--camera-y-offset", this.cameraOffset.y.toString());
+        this.SetCaretPositionPX();
     }
 
     public GetSelectingRange(): Utils.Vec2 {
@@ -248,15 +256,22 @@ export class TextField {
         let relativeMousePos: Utils.Vec2 = Utils.GetRelativeMouseElementPos(this.customTextField);
         this.MoveCameraWithMouse(relativeMousePos);
 
-        let clickedCaretPos: Utils.Vec2 = this.GetClickedVecCaretPos(relativeMousePos);
+        let clickedCaretPosVec: Utils.Vec2 = this.GetClickedVecCaretPos(relativeMousePos);
+        let clickedCaretLinearPos: number = this.ConvertVecCaretPosToLinear(clickedCaretPosVec);
         if (!this.isSelecting) this.selectionStartIndex = this.caretPosition;
-        this.caretPosition = this.ConvertVecCaretPosToLinear(clickedCaretPos);
+
+        let hasCaretMoved: boolean = clickedCaretLinearPos !== this.caretPosition;
+        this.caretPosition = clickedCaretLinearPos;
         let hasTappedWithMouse: boolean = Utils.inputManager.IsTapped(Utils.MouseButton.Left),
             isHoldingShiftButton: boolean = Utils.inputManager.IsHeld(Utils.ResolvedKey.Shift);
         
         let resetSelectionStart: boolean = hasTappedWithMouse && !isHoldingShiftButton;
         if (hasTappedWithMouse) this.isSelecting = true;
         if (resetSelectionStart) this.selectionStartIndex = this.caretPosition;
+
+        let hasTextFieldUpdated: boolean = hasCaretMoved || resetSelectionStart;
+        if (hasCaretMoved) this.keyPressManager.AddCurrentTextAction();
+        if (hasTextFieldUpdated) { this.timeAtLastCaretDragged = performance.now(); this.UpdateFieldContentElements(); }
     }
 
     private MoveCameraWithMouse(mousePos: Utils.Vec2) {
@@ -352,7 +367,7 @@ export class TextField {
         let calculateCameraY: number = maxCameraYPos * scrollBarPos;
         this.cameraPos.y = Math.floor(calculateCameraY);
         this.cameraOffset.y = calculateCameraY - this.cameraPos.y;
-        this.keyPressManager.HandlePostKeyTyped();
+        this.UpdateFieldContentElements();
     }
 
     public GetCaretAbsoluteVectorPosition(): Utils.Vec2 {

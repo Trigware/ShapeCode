@@ -3,53 +3,56 @@ import { TextFieldTextStyle } from "./TextFieldLineSplitter.js";
 const keysTiedToShortcutEvents = ['c', 'v', 'x'];
 class TextAction {
     textField;
-    constructor(textField) {
+    actionStartIndex;
+    wasSelecting;
+    constructor(textField, actionStartIndex, wasSelecting) {
         this.textField = textField;
+        this.actionStartIndex = actionStartIndex;
+        this.wasSelecting = wasSelecting;
     }
-    Undo() { this.textField.keyPressManager.undoActionStack.push(this); this.textField.caretPosition = this.UndoAction(); }
+    Undo() { this.textField.keyPressManager.undoneActionsStack.push(this); this.textField.caretPosition = this.UndoAction(); }
     Redo() { this.textField.keyPressManager.takenActions.push(this); this.textField.caretPosition = this.RedoAction(); }
 }
 class InsertionEvent extends TextAction {
     insertedText;
     replacedText;
-    insertionStartIndex;
-    constructor(textField, insertedText, replacedText, insertionStartIndex) {
-        super(textField);
+    constructor(textField, insertedText = "", replacedText = "", insertionStartIndex = 0, isSelected = false) {
+        super(textField, insertionStartIndex, isSelected);
         this.insertedText = insertedText;
         this.replacedText = replacedText;
-        this.insertionStartIndex = insertionStartIndex;
     }
     UndoAction() {
-        this.textField.fieldText = Utils.ReplaceStrWith(this.textField.fieldText, this.insertionStartIndex, this.insertedText.length, this.replacedText);
-        return this.insertionStartIndex + this.replacedText.length;
+        this.textField.fieldText = Utils.ReplaceStrWith(this.textField.fieldText, this.actionStartIndex, this.insertedText.length, this.replacedText);
+        return this.actionStartIndex + this.replacedText.length;
     }
     RedoAction() {
-        this.textField.fieldText = Utils.ReplaceStrWith(this.textField.fieldText, this.insertionStartIndex, this.replacedText.length, this.insertedText);
-        return this.insertionStartIndex + this.insertedText.length;
+        this.textField.fieldText = Utils.ReplaceStrWith(this.textField.fieldText, this.actionStartIndex, this.replacedText.length, this.insertedText);
+        return this.actionStartIndex + this.insertedText.length;
     }
 }
 class DeletionEvent extends TextAction {
     deletedText;
-    deletionStartIndex;
-    constructor(textField, deletedText, deletionStartIndex) {
-        super(textField);
+    constructor(textField, deletedText = "", deletionStartIndex = 0, isSelected = false) {
+        super(textField, deletionStartIndex, isSelected);
         this.deletedText = deletedText;
-        this.deletionStartIndex = deletionStartIndex;
     }
     UndoAction() {
-        this.textField.fieldText = Utils.InsertStr(this.textField.fieldText, this.deletionStartIndex, this.deletedText);
-        return this.deletionStartIndex + this.deletedText.length;
+        this.textField.fieldText = Utils.InsertStr(this.textField.fieldText, this.actionStartIndex, this.deletedText);
+        return this.actionStartIndex + this.deletedText.length;
     }
     RedoAction() {
-        this.textField.fieldText = Utils.RemoveStr(this.textField.fieldText, this.deletionStartIndex, this.deletedText.length);
-        return this.deletionStartIndex;
+        this.textField.fieldText = Utils.RemoveStr(this.textField.fieldText, this.actionStartIndex, this.deletedText.length);
+        return this.actionStartIndex;
     }
 }
+const textActionSplitKeys = [Utils.ResolvedKey.Space, Utils.ResolvedKey.Enter];
 export class TextFieldKeyPressManager {
     textField = null;
     timeAtLastKeyPress = 0;
     takenActions = [];
-    undoActionStack = [];
+    undoneActionsStack = [];
+    currentTextAction = null;
+    previousKeyPress = Utils.ResolvedKey.Unknown;
     constructor(textField) { this.textField = textField; }
     OnKeyTyped(keyboardEvent) {
         if (this.textField === null)
@@ -58,6 +61,7 @@ export class TextFieldKeyPressManager {
         this.HandleKeyboardEvent(keyboardEvent);
         this.DetectAndHandleCameraChanges(caretLineBeforeKeyPress);
         this.HandlePostKeyTyped();
+        this.previousKeyPress = Utils.GetResolvedKeyFromKeyboardEvent(keyboardEvent);
     }
     HandleKeyboardEvent(keyboardEvent) {
         if (this.textField === null)
@@ -69,7 +73,7 @@ export class TextFieldKeyPressManager {
         if (!isKeyEventHandledEvent)
             keyboardEvent.preventDefault();
         if (isKeyGlyph) {
-            this.AppendStrToField(keyAsStr);
+            this.OnRegularKeyPress(keyboardEvent);
             return;
         }
         switch (keyAsStr) {
@@ -89,7 +93,7 @@ export class TextFieldKeyPressManager {
                 return;
             case "Enter":
                 if (!this.textField.isInlined)
-                    this.AppendStrToField('\n');
+                    this.OnRegularKeyPress(keyboardEvent);
                 return;
             case "ArrowLeft":
                 this.HandleHorizontalArrowKeyPress(true, keyboardEvent.shiftKey);
@@ -99,12 +103,75 @@ export class TextFieldKeyPressManager {
                 return;
         }
         let isUndoing = keyboardEvent.ctrlKey && keyboardEvent.key === 'z', isRedoing = keyboardEvent.ctrlKey && keyboardEvent.key === 'y';
-        let isTextActionEvent = isUndoing || isRedoing;
-        if (isTextActionEvent)
-            this.HandleTextActionEvent(isUndoing);
+        let isTextHistoryEvent = isUndoing || isRedoing;
+        if (isTextHistoryEvent)
+            this.HandleTextHistoryEvent(isUndoing);
     }
-    HandleTextActionEvent(isUndoing) {
-        let actionStack = isUndoing ? this.takenActions : this.undoActionStack;
+    OnRegularKeyPress(keyboardEvent) {
+        if (this.textField === null)
+            return;
+        if (!(this.currentTextAction instanceof InsertionEvent))
+            this.AddCurrentTextAction();
+        if (this.currentTextAction === null)
+            this.CreateNewInsertionEvent();
+        if (!(this.currentTextAction instanceof InsertionEvent))
+            return;
+        let currentPressedKey = Utils.GetResolvedKeyFromKeyboardEvent(keyboardEvent);
+        let keyAsStr = keyboardEvent.key;
+        if (keyAsStr.length > 1)
+            keyAsStr = Utils.GetPrintedChar(currentPressedKey);
+        let pressedActionSplittingKey = textActionSplitKeys.includes(currentPressedKey);
+        let hasPressedKeyChanged = currentPressedKey !== this.previousKeyPress;
+        let currentInsertedText = this.currentTextAction.insertedText;
+        let splitTextAction = pressedActionSplittingKey && hasPressedKeyChanged && currentInsertedText.length > 0;
+        if (splitTextAction) {
+            this.AddCurrentTextAction();
+            this.CreateNewInsertionEvent();
+        }
+        this.currentTextAction.insertedText += keyAsStr;
+        this.AppendStrToField(keyAsStr);
+    }
+    CreateNewInsertionEvent() {
+        if (this.textField === null)
+            return;
+        this.currentTextAction = new InsertionEvent(this.textField);
+        this.currentTextAction.actionStartIndex = this.textField.caretPosition;
+    }
+    HandleDeletionKeyPress(pressedBackspace) {
+        if (this.textField === null)
+            return;
+        if (this.textField.isSelecting) {
+            this.DeleteSelectedText();
+            return;
+        }
+        if (!(this.currentTextAction instanceof DeletionEvent))
+            this.AddCurrentTextAction();
+        if (this.currentTextAction === null) {
+            this.currentTextAction = new DeletionEvent(this.textField);
+            this.currentTextAction.actionStartIndex = this.textField.caretPosition;
+        }
+        if (!(this.currentTextAction instanceof DeletionEvent))
+            return;
+        let caretOffset = pressedBackspace ? -1 : 0, deletionOffset = caretOffset;
+        let deletedCharacterIndex = this.textField.caretPosition + deletionOffset;
+        let isIndexOutOfBounds = deletedCharacterIndex < 0 || deletedCharacterIndex >= this.textField.fieldText.length;
+        if (isIndexOutOfBounds)
+            return;
+        let deletedCharacter = this.textField.fieldText[deletedCharacterIndex];
+        if (pressedBackspace) {
+            this.currentTextAction.deletedText = deletedCharacter + this.currentTextAction.deletedText;
+            this.currentTextAction.actionStartIndex--;
+        }
+        else
+            this.currentTextAction.deletedText += deletedCharacter;
+        this.textField.fieldText = Utils.RemoveStr(this.textField.fieldText, deletedCharacterIndex);
+        this.MoveCaret(caretOffset, false);
+    }
+    HandleTextHistoryEvent(isUndoing) {
+        if (this.textField === null)
+            return;
+        this.AddCurrentTextAction();
+        let actionStack = isUndoing ? this.takenActions : this.undoneActionsStack;
         if (actionStack.length === 0)
             return;
         let latestAction = actionStack.pop();
@@ -112,8 +179,21 @@ export class TextFieldKeyPressManager {
             latestAction.Undo();
         else
             latestAction.Redo();
+        this.textField.isSelecting = latestAction.wasSelecting;
+        this.textField.selectionStartIndex = latestAction.actionStartIndex;
     }
-    AddTextActionEvent(textAction) { this.takenActions.push(textAction); }
+    AddTextActionEvent(textAction) {
+        let previousActionsCount = this.takenActions.length;
+        if (this.currentTextAction !== null)
+            this.takenActions.push(this.currentTextAction);
+        if (textAction !== null)
+            this.takenActions.push(textAction);
+        let hasActionsCountChanged = previousActionsCount !== this.takenActions.length;
+        if (hasActionsCountChanged)
+            this.undoneActionsStack = [];
+        this.currentTextAction = null;
+    }
+    AddCurrentTextAction() { this.AddTextActionEvent(null); }
     HandlePostKeyTyped() {
         if (this.textField === null)
             return;
@@ -121,7 +201,6 @@ export class TextFieldKeyPressManager {
         Utils.SetProperty(this.textField.defaultTextContainer, "display", isContentEmpty ? "inline-block" : "none");
         this.timeAtLastKeyPress = performance.now();
         this.textField.UpdateFieldContentElements();
-        this.textField.SetCaretPositionPX();
     }
     DetectAndHandleCameraChanges(caretLineBeforeKeyPress) {
         if (this.textField === null || this.textField.textFieldParent === null)
@@ -197,7 +276,8 @@ export class TextFieldKeyPressManager {
         let summedCameraY = Utils.Clamp(this.textField.cameraPos.y + this.textField.cameraOffset.y + cameraDiff, 0, maxCameraYPos);
         this.textField.cameraPos.y = Math.floor(summedCameraY);
         this.textField.cameraOffset.y = Utils.Fract(summedCameraY);
-        this.HandlePostKeyTyped();
+        if (cameraDiff !== 0)
+            this.HandlePostKeyTyped();
     }
     GetMaxCameraY() {
         if (this.textField === null)
@@ -210,6 +290,7 @@ export class TextFieldKeyPressManager {
     HandleHorizontalArrowKeyPress(isLeftArrow, isShiftPressed) {
         if (this.textField === null)
             return;
+        this.AddCurrentTextAction();
         let latestSelectionRange = this.textField.GetSelectingRange();
         let caretOffset = isLeftArrow ? -1 : 1;
         this.MoveCaret(caretOffset, isShiftPressed);
@@ -219,20 +300,14 @@ export class TextFieldKeyPressManager {
         this.ResetSelection();
         this.textField.caretPosition = isLeftArrow ? latestSelectionRange.x : latestSelectionRange.y;
     }
-    HandleDeletionKeyPress(pressedBackspace = true) {
-        if (this.textField === null)
+    DeleteSelectedText() {
+        if (this.textField === null || !this.textField.isSelecting)
             return;
-        if (this.textField.isSelecting) {
-            let selectionRange = this.textField.GetSelectingRange();
-            let deletedText = this.textField.fieldText.substring(selectionRange.x, selectionRange.y);
-            let deletionEvent = new DeletionEvent(this.textField, deletedText, selectionRange.x);
-            this.AddTextActionEvent(deletionEvent);
-            this.RemoveSelectedText();
-            return;
-        }
-        let caretOffset = pressedBackspace ? -1 : 0, deletionOffset = caretOffset;
-        this.textField.fieldText = Utils.RemoveStr(this.textField.fieldText, this.textField.caretPosition + deletionOffset);
-        this.MoveCaret(caretOffset, false);
+        let selectionRange = this.textField.GetSelectingRange();
+        let deletedText = this.GetSelectedText();
+        let deletionEvent = new DeletionEvent(this.textField, deletedText, selectionRange.x, this.textField.isSelecting);
+        this.AddTextActionEvent(deletionEvent);
+        this.RemoveSelectedText();
     }
     MoveCaret(positionOffset, isShiftPressed = false) {
         if (this.textField === null)
@@ -255,10 +330,18 @@ export class TextFieldKeyPressManager {
         if (this.textField === null)
             return;
         event.preventDefault();
-        let selectedRange = this.textField.GetSelectingRange();
-        let copiedText = this.textField.fieldText.slice(selectedRange.x, selectedRange.y);
+        let copiedText = this.GetSelectedText();
         if (copiedText.length > 0)
             event.clipboardData?.setData("text/plain", copiedText);
+    }
+    GetSelectedText() {
+        if (this.textField === null)
+            return "";
+        if (!this.textField.isSelecting)
+            return "";
+        let selectedRange = this.textField.GetSelectingRange();
+        let copiedText = this.textField.fieldText.slice(selectedRange.x, selectedRange.y);
+        return copiedText;
     }
     PasteSelectedText(event) {
         if (this.textField === null)
@@ -267,12 +350,10 @@ export class TextFieldKeyPressManager {
         let pastedText = event.clipboardData?.getData("text/plain") ?? "";
         if (this.textField.isInlined)
             pastedText = pastedText.replace('\n', "").replace('\r', "");
-        let replacedText = "";
+        let replacedText = this.GetSelectedText();
         let selectingRange = this.textField.GetSelectingRange();
-        if (this.textField.isSelecting)
-            replacedText = this.textField.fieldText.substring(selectingRange.x, selectingRange.y);
         let pasteStartIndex = this.textField.isSelecting ? selectingRange.x : this.textField.caretPosition;
-        let pasteEvent = new InsertionEvent(this.textField, pastedText, replacedText, pasteStartIndex);
+        let pasteEvent = new InsertionEvent(this.textField, pastedText, replacedText, pasteStartIndex, this.textField.isSelecting);
         this.AddTextActionEvent(pasteEvent);
         let caretLineBeforePaste = this.textField.GetCaretAbsoluteVectorPosition().y;
         this.AppendStrToField(pastedText);
@@ -284,7 +365,7 @@ export class TextFieldKeyPressManager {
             return;
         let caretLineBeforeCut = this.textField.GetCaretAbsoluteVectorPosition().y;
         this.CopySelectedText(event);
-        this.HandleDeletionKeyPress();
+        this.DeleteSelectedText();
         this.DetectAndHandleCameraChanges(caretLineBeforeCut);
         this.HandlePostKeyTyped();
     }

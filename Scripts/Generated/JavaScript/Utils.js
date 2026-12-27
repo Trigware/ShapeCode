@@ -237,45 +237,66 @@ export var ResolvedKey;
     ResolvedKey["Key8"] = "8";
     ResolvedKey["Key9"] = "9";
     ResolvedKey["Space"] = " ";
-    ResolvedKey["Control"] = "Control";
-    ResolvedKey["Meta"] = "Meta";
-    ResolvedKey["CapsLock"] = "CapsLock";
-    ResolvedKey["NumLock"] = "NumLock";
-    ResolvedKey["ContextMenu"] = "ContextMenu";
-    ResolvedKey["Shift"] = "Shift";
-    ResolvedKey["Tab"] = "Tab";
-    ResolvedKey["Enter"] = "Enter";
-    ResolvedKey["Backspace"] = "Backspace";
-    ResolvedKey["Alt"] = "Alt";
-    ResolvedKey["ArrowUp"] = "ArrowUp";
-    ResolvedKey["ArrowDown"] = "ArrowDown";
-    ResolvedKey["ArrowLeft"] = "ArrowLeft";
-    ResolvedKey["ArrowRight"] = "ArrowRight";
-    ResolvedKey["Insert"] = "Insert";
-    ResolvedKey["Home"] = "Home";
-    ResolvedKey["PageUp"] = "PageUp";
-    ResolvedKey["Delete"] = "Delete";
-    ResolvedKey["End"] = "End";
-    ResolvedKey["PageDown"] = "PageDown";
+    ResolvedKey["Control"] = "control";
+    ResolvedKey["Meta"] = "meta";
+    ResolvedKey["CapsLock"] = "capslock";
+    ResolvedKey["NumLock"] = "numlock";
+    ResolvedKey["ContextMenu"] = "contextmenu";
+    ResolvedKey["Shift"] = "shift";
+    ResolvedKey["Tab"] = "tab";
+    ResolvedKey["Enter"] = "enter";
+    ResolvedKey["Backspace"] = "backspace";
+    ResolvedKey["Alt"] = "alt";
+    ResolvedKey["ArrowUp"] = "arrowup";
+    ResolvedKey["ArrowDown"] = "arrowdown";
+    ResolvedKey["ArrowLeft"] = "arrowleft";
+    ResolvedKey["ArrowRight"] = "arrowright";
+    ResolvedKey["Insert"] = "insert";
+    ResolvedKey["Home"] = "home";
+    ResolvedKey["PageUp"] = "pageup";
+    ResolvedKey["Delete"] = "delete";
+    ResolvedKey["End"] = "end";
+    ResolvedKey["PageDown"] = "pagedown";
     ResolvedKey["Plus"] = "+";
     ResolvedKey["Minus"] = "-";
     ResolvedKey["Times"] = "*";
     ResolvedKey["Divide"] = "/";
     ResolvedKey["Comma"] = ",";
     ResolvedKey["Semicolon"] = ";";
-    ResolvedKey["F1"] = "F1";
-    ResolvedKey["F2"] = "F2";
-    ResolvedKey["F3"] = "F3";
-    ResolvedKey["F4"] = "F4";
-    ResolvedKey["F5"] = "F5";
-    ResolvedKey["F6"] = "F6";
-    ResolvedKey["F7"] = "F7";
-    ResolvedKey["F8"] = "F8";
-    ResolvedKey["F9"] = "F9";
-    ResolvedKey["F10"] = "F10";
-    ResolvedKey["F11"] = "F11";
-    ResolvedKey["F12"] = "F12";
+    ResolvedKey["F1"] = "f1";
+    ResolvedKey["F2"] = "f2";
+    ResolvedKey["F3"] = "f3";
+    ResolvedKey["F4"] = "f4";
+    ResolvedKey["F5"] = "f5";
+    ResolvedKey["F6"] = "f6";
+    ResolvedKey["F7"] = "f7";
+    ResolvedKey["F8"] = "f8";
+    ResolvedKey["F9"] = "f9";
+    ResolvedKey["F10"] = "f10";
+    ResolvedKey["F11"] = "f11";
+    ResolvedKey["F12"] = "f12";
 })(ResolvedKey || (ResolvedKey = {}));
+export function GetPrintedChar(resolvedKey) {
+    let resolvedKeyStr = resolvedKey;
+    let keyAsStrLength = resolvedKeyStr.length;
+    if (keyAsStrLength <= 1)
+        return resolvedKeyStr;
+    switch (resolvedKey) {
+        case ResolvedKey.Enter: return '\n';
+        case ResolvedKey.Tab: return '\t';
+        default: return "";
+    }
+}
+export function GetResolvedKeyFromKeyboardEvent(keyboardEvent) {
+    let resolvedKeyEnum = new Map(Object.entries(ResolvedKey)), reversedEnumMap = ReverseMap(resolvedKeyEnum);
+    let pressedKeyAsStr = keyboardEvent.key.toLowerCase();
+    let keyWasRecognized = reversedEnumMap.has(pressedKeyAsStr);
+    if (!keyWasRecognized)
+        return ResolvedKey.Unknown;
+    let pressedMemberAsStr = reversedEnumMap.get(pressedKeyAsStr);
+    let currentKeyMember = GetEnumValueFromName(ResolvedKey, pressedMemberAsStr);
+    return currentKeyMember;
+}
 const mousePressButtons = [MouseButton.Left, MouseButton.Right, MouseButton.Middle, MouseButton.Back, MouseButton.Forward], mouseReleaseButtons = [MouseButton.Left, MouseButton.Middle, MouseButton.Right, MouseButton.Back, MouseButton.Forward];
 const maximumHeldMousePosCount = 10;
 export class InputDeviceManager {
@@ -333,7 +354,7 @@ export class InputDeviceManager {
         this.framesSinceScrolled = 0;
     }
     OnKeyButtonEvent(keyboardEvent, isPress) {
-        let affectedKey = this.GetResolvedFromKeyboardEvent(keyboardEvent);
+        let affectedKey = GetResolvedKeyFromKeyboardEvent(keyboardEvent);
         if (isPress) {
             this.pressedButtonMap.set(affectedKey, 0);
             this.heldButtonSet.add(affectedKey);
@@ -341,16 +362,6 @@ export class InputDeviceManager {
         }
         this.releasedButtonMap.set(affectedKey, 0);
         this.heldButtonSet.delete(affectedKey);
-    }
-    GetResolvedFromKeyboardEvent(keyboardEvent) {
-        let resolvedKeyEnum = new Map(Object.entries(ResolvedKey)), reversedEnumMap = ReverseMap(resolvedKeyEnum);
-        let pressedKeyAsStr = keyboardEvent.key;
-        let keyWasRecognized = reversedEnumMap.has(pressedKeyAsStr);
-        if (!keyWasRecognized)
-            return ResolvedKey.Unknown;
-        let pressedMemberAsStr = reversedEnumMap.get(pressedKeyAsStr);
-        let currentKeyMember = GetEnumValueFromName(ResolvedKey, pressedMemberAsStr);
-        return currentKeyMember;
     }
     OnDraw() {
         if (this.framesSinceScrolled > 0)
