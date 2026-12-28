@@ -15,12 +15,14 @@ export class WindowElementData {
     public elementType: WindowElementType = WindowElementType.Unknown;
     public attributeMap: Map<WindowElementAttribute, string> = new Map();
     public textContent: ShapeContent = new ShapeContent();
+    public isSummary: boolean = false;
 
     public constructor(type: WindowElementType = WindowElementType.Unknown) { this.elementType = type; }
     
     public static Summary(): WindowElementData {
         let summaryElement: WindowElementData = new WindowElementData(WindowElementType.Section);
         summaryElement.attributeMap.set(WindowElementAttribute.Title, "Summary");
+        summaryElement.isSummary = true;
         return summaryElement;
     }
 

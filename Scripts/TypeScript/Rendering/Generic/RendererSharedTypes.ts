@@ -111,7 +111,7 @@ export class ShapeContent {
         return result;
     }
 
-    public SetContent(contentParent: HTMLDivElement) {
+    public SetContent(contentParent: HTMLElement) {
         for (let currentTextSegment of this.segments) {
             let usedSegmentContent: string = Utils.ReplaceSurroundingSpace(currentTextSegment.segmentContent, nonBreakingSpace);
             let isSegmentEmpty: boolean = usedSegmentContent.length === 0;

@@ -4,7 +4,7 @@
     --text-field-min-dist-from-edge: 15px;
     --text-field-line-height: 16px;
     --text-field-border-size: 1px;
-    --text-field-bottom-margin-size: 6px;
+    --text-field-bottom-margin-size: 4px;
 }
 
 .HiddenTextField {

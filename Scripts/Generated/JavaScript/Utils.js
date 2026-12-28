@@ -29,6 +29,7 @@ export class Vec2 {
     Sign() { return new Vec2(Math.sign(this.x), Math.sign(this.y)); }
     AsRadians() { return Math.atan2(this.y, this.x); }
     Equals(other) { return this.x === other.x && this.y === other.y; }
+    NotEquals(other) { return !this.Equals(other); }
     ToString() { return `(x: ${this.x}, y: ${this.y})`; }
     Copy() {
         let copiedVector = Vec2.Zero();

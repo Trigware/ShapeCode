@@ -27,10 +27,12 @@ export class WindowElementData {
     elementType = WindowElementType.Unknown;
     attributeMap = new Map();
     textContent = new ShapeContent();
+    isSummary = false;
     constructor(type = WindowElementType.Unknown) { this.elementType = type; }
     static Summary() {
         let summaryElement = new WindowElementData(WindowElementType.Section);
         summaryElement.attributeMap.set(WindowElementAttribute.Title, "Summary");
+        summaryElement.isSummary = true;
         return summaryElement;
     }
     Parse(currentElement) {

@@ -120,7 +120,7 @@ img {
     font-size: calc(var(--shape-font-size) * var(--shape-scale));
     font-family: var(--default-font-family);
 
-    .SectionContents > & {
+    .SummaryContents > & {
         --shape-scale: var(--virtual-window-shape-scale);
     }
 }

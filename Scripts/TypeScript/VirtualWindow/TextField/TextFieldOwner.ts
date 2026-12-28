@@ -45,16 +45,15 @@ export class TextField {
     private startedHoldingScrollBar: boolean = false;
     public isInlined: boolean = false;
 
-    public constructor(fieldElementData: WindowElementData, fieldParent: HTMLDivElement, textFieldPosition: Utils.Vec2, isFieldInlined: boolean) {
+    public constructor(fieldElementData: WindowElementData, fieldParent: HTMLDivElement, isFieldInlined: boolean) {
         this.isInlined = isFieldInlined;
-        this.SetupFieldElements(fieldElementData, fieldParent, textFieldPosition);
+        this.SetupFieldElements(fieldElementData, fieldParent);
         this.SetupTextFieldEvents();
     }
 
-    private SetupFieldElements(fieldElementData: WindowElementData, fieldParent: HTMLDivElement, textFieldPosition: Utils.Vec2) {
+    private SetupFieldElements(fieldElementData: WindowElementData, fieldParent: HTMLDivElement) {
         this.textFieldParent = Utils.CreateDiv("TextFieldContainer", fieldParent);
         this.textFieldParent.addEventListener("click", (event: PointerEvent) => { event.preventDefault(); });
-        Utils.SetVectorPropertyPX(this.textFieldParent, "--additional-offset", textFieldPosition);
         this.SetFieldSize();
 
         this.customTextField = Utils.CreateDiv("CustomTextField", this.textFieldParent);

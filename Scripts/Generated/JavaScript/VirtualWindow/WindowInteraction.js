@@ -196,6 +196,7 @@ export class WindowInteractManager {
         if (this.owner === null || this.owner.windowRoot === null || this.titleSection === null || this.buttonsContainer === null)
             return;
         let windowPos = this.windowPosAtResizeStart.Copy(), windowSize = this.windowSizeAtResizeStart.Copy();
+        let previousWindowSize = Utils.GetVectorPropertyPX(this.owner.windowRoot, "--size");
         for (let currentResizeDir of orthogonalResizeSideArr) {
             let isResizingTowardDir = (this.activeResizeSide & currentResizeDir) !== 0;
             if (!isResizingTowardDir)
@@ -204,7 +205,9 @@ export class WindowInteractManager {
         }
         Utils.SetVectorPropertyPX(this.owner.windowRoot, "--size", windowSize);
         Utils.SetVectorPropertyPX(this.owner.windowRoot, "--position", windowPos);
-        this.owner.generationManager.UpdateSectionSizes();
+        let hasWindowSizeChanged = previousWindowSize.NotEquals(windowSize);
+        if (hasWindowSizeChanged)
+            this.owner.generationManager.UpdateSectionSizes();
     }
     ResizeWindowInDir(direction, windowPos, windowSize) {
         if (this.owner === null || this.owner.windowRoot === null)
@@ -258,7 +261,7 @@ export class WindowInteractManager {
         }
         let branchToTitleMargin = Utils.GetFromRootPX("--branch-to-title-margin");
         minimumHeaderWidth += Utils.GetFromRootPX("--window-buttons-container-padding") * 2;
-        minimumHeaderWidth += this.owner?.generationManager.GetMinimumSummaryWidth() + contentDistFromRightEdge;
+        minimumHeaderWidth += this.owner.generationManager.GetMinimumSummaryWidth() + contentDistFromRightEdge;
         minimumHeaderWidth += branchToTitleMargin;
         return new Utils.Vec2(minimumHeaderWidth, windowHeaderHeight);
     }

@@ -26,7 +26,7 @@
     --default-virtual-window-font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
     --text-field-font-family: 'Consolas', monospace, var(--default-virtual-window-font-family);
     --text-field-font-size: 0.85rem;
-    --summary-paragraph-left-padding: 10px;
+    --summary-paragraph-left-padding: 15px;
     --default-summary-line-height: 15px;
     --branch-to-title-margin: 5px;
 }
@@ -273,38 +273,44 @@
     scale: 0.8;
 }
 
-.SectionContents {
-    --contents-pos-x: 0; --contents-pos-y: 0;
-
-    position: absolute;
-    translate: var(--contents-pos-x) var(--contents-pos-y);
+.SummaryContents, .SectionContents {
+    translate: var(--contents-pos-x, 0) var(--contents-pos-y, 0);
 }
 
-.SectionContents > * {
-    --content-pos-x: 0px; --content-pos-y: 0px;
-
+.SummaryContents {
     position: absolute;
+}
+
+.SummaryContents > * {
+    position: absolute;
+
     translate:
-        calc((var(--content-pos-x) + var(--additional-offset-x, 0px)) * var(--shape-scale, 1))
-        calc((var(--content-pos-y) + var(--additional-offset-y, 0px)) * var(--shape-scale, 1));
+        calc(var(--element-offset-x, 0px) + var(--additional-offset-x, 0px) * var(--shape-scale, 1))
+        calc(var(--element-offset-y, 0px) + var(--additional-offset-y, 0px) * var(--shape-scale, 1));
     
     z-index: var(--website-header-layer);
 }
 
-.SectionContents > .ShapeShadow {
+.SummaryContents > .ShapeShadow {
     z-index: var(--summary-shadow-layer);
 }
 
 .ShapeDescriptionContainer {
-    --approprite-max-width: 0px;
+    --appropriate-max-width: 0px;
 
     font-family: var(--default-virtual-window-font-family);
-    font-size: 0.8em;
+    font-size: 0.8rem;
     line-height: var(--default-line-height);
+    width: var(--appropriate-max-width);
 }
 
 .ShapeDescriptionContainer > p {
     --paragraph-y-offset: 0px;    
     width: var(--approprite-max-width);
     margin: 0 0 var(--paragraph-y-offset) 0;
+}
+
+.TextElementContainer {
+    white-space: nowrap;
+    font-size: 0.9rem;
 }

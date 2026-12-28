@@ -2,24 +2,29 @@ import * as Utils from "@Utils";
 import { ShapeContent, TextType, TextStylingElement } from "@RenderCore/RendererSharedTypes.js";
 import { AddShape, MeasureTextSize } from "@RenderCore/ShapeRenderer.js";
 import { TextField } from "@Field/TextFieldOwner.js";
-import { collapseButtonRotateBegin, contentDistFromRightEdge } from "./WindowManager.js";
+import { collapseButtonRotateBegin } from "./WindowManager.js";
 import { WindowElementAttribute, WindowElementData, WindowElementType } from "./VirtualWindowData.js";
 const paragraphYOffsetOnMultiline = 10, paragraphYOffsetOnSingleline = 2;
-const shapeContentOffsetX = 25, summaryContentsYOffset = 13;
-const summarySectionHeight = 12, summaryTitleYOffset = 15, additionalSectionYOffset = 16;
+const summaryContentsYOffset = 16;
+const summarySectionOffset = 12, summaryTitleYOffset = 15;
+const generalSectionAdditionalOffset = 9;
 class WindowSectionElements {
+    sectionData;
     sectionRoot = null;
     sectionContents = null;
     branchRoot = null;
     titleRootElement = null;
+    constructor(sectionData) {
+        this.sectionData = sectionData;
+    }
 }
 export class WindowGenerationManager {
     owner = null;
     summaryShape = null;
     summaryContainer = null;
     windowSections = [];
+    summarySection = null;
     textFields = [];
-    currentPositionAnchor = Utils.Vec2.Zero();
     constructor(ownerRef) { this.owner = ownerRef; }
     AddWindowBodyElements() {
         if (this.owner === null || this.owner.windowRoot === null || this.owner.layoutData === null)
@@ -40,13 +45,15 @@ export class WindowGenerationManager {
             return;
         this.summaryShape = AddShape(this.owner.layoutData.shapeType, Utils.Vec2.Zero(), summaryShapeContents, false, true, windowSection.sectionContents);
         let summaryShapeWidth = this.summaryShape.GetSize().x;
-        let virtualWindowShapeScale = Utils.GetNumberFromRoot("--virtual-window-shape-scale");
-        let descriptionOffsetX = summaryShapeWidth * virtualWindowShapeScale + shapeContentOffsetX;
+        let virtualWindowShapeScale = Utils.GetNumberFromRoot("--virtual-window-shape-scale"), summaryLeftPadding = Utils.GetFromRootPX("--summary-paragraph-left-padding");
+        let descriptionOffsetX = summaryShapeWidth * virtualWindowShapeScale + summaryLeftPadding;
         this.summaryContainer = this.GetSummaryContentElements(windowSection.sectionContents, descriptionOffsetX);
     }
     AddSection(sectionData) {
-        let resultSection = new WindowSectionElements();
+        let resultSection = new WindowSectionElements(sectionData);
         this.windowSections.push(resultSection);
+        if (sectionData.isSummary)
+            this.summarySection = resultSection;
         resultSection.sectionRoot = Utils.CreateDiv("SectionHeader", this.owner?.windowBody ?? null);
         if (this.owner === null)
             return resultSection;
@@ -57,14 +64,14 @@ export class WindowGenerationManager {
         let sectionDropdown = Utils.CreateElement("div", "SectionDropdown", resultSection.titleRootElement);
         sectionDropdown.addEventListener("click", () => { this.owner?.interactionManager.OnSectionDropdownClicked(sectionDropdown); });
         Utils.SetProperty(sectionDropdown, "rotate", collapseButtonRotateBegin.toString() + "deg");
-        resultSection.sectionContents = Utils.CreateDiv("SectionContents", resultSection.sectionRoot);
+        let sectionClass = sectionData.isSummary ? "SummaryContents" : "SectionContents";
+        resultSection.sectionContents = Utils.CreateDiv(sectionClass, resultSection.sectionRoot);
         this.GenerateSectionContents(sectionData);
         return resultSection;
     }
     GenerateSectionContents(sectionData) {
         if (sectionData.subElements.length === 0)
             return;
-        this.currentPositionAnchor = Utils.Vec2.Zero();
         let subElementStack = [sectionData];
         while (subElementStack.length > 0) {
             let currentWindowElement = subElementStack.pop();
@@ -83,61 +90,68 @@ export class WindowGenerationManager {
         let latestSectionElements = this.windowSections[this.windowSections.length - 1];
         if (latestSectionElements.sectionContents === null)
             return;
-        let generatedElementSize = Utils.Vec2.Zero();
         switch (elementData.elementType) {
             case WindowElementType.Expression:
-                generatedElementSize = this.CreateTextField(elementData, latestSectionElements.sectionContents);
+                this.CreateTextField(elementData, latestSectionElements.sectionContents);
+                break;
+            case WindowElementType.Text:
+                this.CreateTextElement(elementData, latestSectionElements.sectionContents);
                 break;
         }
-        this.currentPositionAnchor.y += generatedElementSize.y;
     }
     CreateTextField(elementData, textFieldParent) {
         let isFieldInlined = elementData.Get(WindowElementAttribute.Inline) === "true";
-        let textFieldElements = new TextField(elementData, textFieldParent, this.currentPositionAnchor, isFieldInlined);
+        let textFieldElements = new TextField(elementData, textFieldParent, isFieldInlined);
         this.textFields.push(textFieldElements);
         textFieldElements.OnUpdate();
-        return textFieldElements.GetSize();
+    }
+    CreateTextElement(elementData, textFieldParent) {
+        let textElementContainer = Utils.CreateElement("span", "TextElementContainer", textFieldParent);
+        this.SetShapeContentsToElement(elementData.textContent, textElementContainer);
     }
     GetSummaryContentElements(sectionContents, offsetX) {
         let resultContainer = Utils.CreateDiv("ShapeDescriptionContainer", sectionContents);
-        Utils.SetProperty(resultContainer, "--content-pos-x", offsetX.toString() + "px");
+        Utils.SetProperty(resultContainer, "--element-offset-x", offsetX.toString() + "px");
         if (this.owner === null || this.owner.layoutData === null)
             return resultContainer;
-        let linesContent = this.GetLinesContent();
+        let linesContent = this.GetSummaryLinesContent();
         for (let currentLine of linesContent) {
             let currentParagraphElement = Utils.CreateElement("p", "", resultContainer);
-            for (let currentSection of currentLine.segments) {
-                let sectionWithoutLeadingWhitespace = Utils.RemoveSurroundingWhitespace(currentSection.segmentContent, true);
-                let sectionContainsOnlyWhitespace = sectionWithoutLeadingWhitespace.length === 0;
-                if (sectionContainsOnlyWhitespace)
-                    continue;
-                let currentLineRoot = currentParagraphElement;
-                let appliedTypesCount = currentSection.appliedTypes.length;
-                if (appliedTypesCount === 0) {
-                    currentSection.appliedTypes.push(TextType.None);
-                    appliedTypesCount++;
-                }
-                for (let i = appliedTypesCount - 1; i >= 0; i--) {
-                    let appliedStyleType = currentSection.appliedTypes[i];
-                    let stylingElementData = TextStylingElement.GetStylingElement(appliedStyleType);
-                    let currentStylingElement = Utils.CreateElement(stylingElementData.textType, stylingElementData.elementClass, currentLineRoot);
-                    currentLineRoot = currentStylingElement;
-                    let isFirstStylingElement = i === 0;
-                    if (isFirstStylingElement)
-                        currentStylingElement.textContent = currentSection.segmentContent;
-                }
-            }
-            let isParagraphChildless = currentParagraphElement.children.length === 0;
-            if (isParagraphChildless)
-                currentParagraphElement.remove();
+            this.SetShapeContentsToElement(currentLine, currentParagraphElement);
         }
         return resultContainer;
+    }
+    SetShapeContentsToElement(shapeContents, contentsRoot) {
+        for (let currentSection of shapeContents.segments) {
+            let sectionWithoutLeadingWhitespace = Utils.RemoveSurroundingWhitespace(currentSection.segmentContent, true);
+            let sectionContainsOnlyWhitespace = sectionWithoutLeadingWhitespace.length === 0;
+            if (sectionContainsOnlyWhitespace)
+                continue;
+            let currentLineRoot = contentsRoot;
+            let appliedTypesCount = currentSection.appliedTypes.length;
+            if (appliedTypesCount === 0) {
+                currentSection.appliedTypes.push(TextType.None);
+                appliedTypesCount++;
+            }
+            for (let i = appliedTypesCount - 1; i >= 0; i--) {
+                let appliedStyleType = currentSection.appliedTypes[i];
+                let stylingElementData = TextStylingElement.GetStylingElement(appliedStyleType);
+                let currentStylingElement = Utils.CreateElement(stylingElementData.textType, stylingElementData.elementClass, currentLineRoot);
+                currentLineRoot = currentStylingElement;
+                let isFirstStylingElement = i === 0;
+                if (isFirstStylingElement)
+                    currentStylingElement.textContent = currentSection.segmentContent;
+            }
+        }
+        let isRootChildless = contentsRoot.children.length === 0;
+        if (isRootChildless)
+            contentsRoot.remove();
     }
     AppendLineContent(linesContent, currentContent) {
         linesContent.push(currentContent.Copy());
         currentContent.segments.length = 0;
     }
-    GetLinesContent() {
+    GetSummaryLinesContent() {
         if (this.owner === null || this.owner.layoutData === null)
             return [];
         let linesContent = [];
@@ -181,25 +195,52 @@ export class WindowGenerationManager {
             if (currentSection.titleRootElement === null)
                 continue;
             let isSummarySection = i === 0;
-            let currentSectionHeight = isSummarySection ? summarySectionHeight : this.GetSectionHeight(this.windowSections[i - 1]);
+            let currentSectionHeight = isSummarySection ? summarySectionOffset : this.GetSectionHeight(this.windowSections[i - 1]);
             Utils.SetPropertyPX(currentSection.branchRoot, "--section-height", currentSectionHeight);
             Utils.SetPropertyPX(currentSection.sectionRoot, "--header-y-pos", sectionYPos);
             let titleElementOffset = new Utils.Vec2(Utils.GetFromRootPX("--default-branch-length"), currentSectionHeight - summaryTitleYOffset);
             Utils.SetVectorPropertyPX(currentSection.titleRootElement, "--offset", titleElementOffset);
-            let branchLengthPixels = Utils.GetFromRootPX("--default-branch-length"), branchToTitleGapSize = Utils.GetFromRootPX("--branch-to-title-margin");
-            let contentsOffset = new Utils.Vec2(branchLengthPixels + branchToTitleGapSize, summaryContentsYOffset);
+            let sectionContentsX = this.GetSectionContentsX();
+            let contentsOffset = new Utils.Vec2(sectionContentsX, summaryContentsYOffset);
             Utils.SetVectorPropertyPX(currentSection.sectionContents, "--contents-pos", contentsOffset);
             sectionYPos += currentSectionHeight;
         }
+    }
+    GetSectionHeight(currentSection) {
+        if (currentSection.sectionContents === null)
+            return 0;
+        let sectionHeight = 0;
+        for (let currentElement of currentSection.sectionContents.children) {
+            if (!(currentElement instanceof HTMLElement))
+                continue;
+            let currentElementHeight = Utils.GetElementSize(currentElement).y;
+            let elementHeightOffset = Utils.GetPropertyPX(currentElement, "--additional-offset-y");
+            let elementBottomMargin = Utils.GetNumericPixels(getComputedStyle(currentElement).marginBottom);
+            let elementTotalHeight = currentElementHeight + elementHeightOffset + elementBottomMargin;
+            if (currentSection.sectionData.isSummary)
+                sectionHeight = Math.max(sectionHeight, elementTotalHeight);
+            else
+                sectionHeight += elementTotalHeight;
+        }
+        sectionHeight += summaryContentsYOffset * 2 + generalSectionAdditionalOffset;
+        return sectionHeight;
+    }
+    GetSectionContentsX() {
+        let branchLengthPixels = Utils.GetFromRootPX("--default-branch-length"), branchToTitleGapSize = Utils.GetFromRootPX("--branch-to-title-margin");
+        return branchLengthPixels + branchToTitleGapSize;
+    }
+    GetRightSideWindowGapSize() {
+        let branchLengthPixels = Utils.GetFromRootPX("--default-branch-length"), branchToTitleGapSize = Utils.GetFromRootPX("--branch-to-title-margin"), windowBodyPadding = Utils.GetFromRootPX("--window-body-padding"), distFromLeftEdge = branchLengthPixels + branchToTitleGapSize + windowBodyPadding;
+        return distFromLeftEdge;
     }
     UpdateTextFieldSizes() {
         if (this.owner === null)
             return;
         let windowSize = Utils.GetVectorPropertyPX(this.owner.windowRoot, "--size");
-        let branchLengthPixels = Utils.GetFromRootPX("--default-branch-length"), branchToTitleGapSize = Utils.GetFromRootPX("--branch-to-title-margin"), windowBodyPadding = Utils.GetFromRootPX("--window-body-padding"), fieldAdditionGapWidth = Utils.GetFromRootPX("--text-field-padding-x") + Utils.GetFromRootPX("--text-field-border-size"), distFromLeftEdge = branchLengthPixels + branchToTitleGapSize + windowBodyPadding;
-        let textFieldXOffset = -distFromLeftEdge * 2 - fieldAdditionGapWidth * 2;
+        let rightSideGapSize = this.GetRightSideWindowGapSize();
+        let fieldAdditionGapWidth = Utils.GetFromRootPX("--text-field-padding-x") + Utils.GetFromRootPX("--text-field-border-size"), textFieldWidthOffset = rightSideGapSize * 2 + fieldAdditionGapWidth * 2;
         for (let currentTextField of this.textFields) {
-            let textFieldWidth = windowSize.x + textFieldXOffset;
+            let textFieldWidth = windowSize.x - textFieldWidthOffset;
             Utils.SetPropertyPX(currentTextField.textFieldParent, "--field-size-x", textFieldWidth);
             currentTextField.SetCaretPositionPX();
             currentTextField.lineSplitter.UpdateTextSplitByLines(currentTextField);
@@ -207,27 +248,16 @@ export class WindowGenerationManager {
             currentTextField.UpdateFieldContentElements();
         }
     }
-    GetSectionHeight(currentSection) {
-        if (currentSection.sectionContents === null)
-            return 0;
-        let greatestSubnodeHeight = 0;
-        for (let currentSubnode of currentSection.sectionContents.children) {
-            let subnodeHeight = currentSubnode.clientHeight;
-            let subnodeAdditionalYOffset = Utils.GetPropertyPX(currentSubnode, "--additional-offset-y");
-            let subnodeDistFromTop = subnodeHeight + subnodeAdditionalYOffset;
-            let foundGreaterSubnodeHeight = subnodeDistFromTop > greatestSubnodeHeight;
-            if (foundGreaterSubnodeHeight)
-                greatestSubnodeHeight = subnodeDistFromTop;
-        }
-        greatestSubnodeHeight += summaryContentsYOffset + additionalSectionYOffset;
-        return greatestSubnodeHeight;
-    }
     UpdateParagraphSize() {
-        if (this.owner === null || this.owner.windowRoot === null || this.owner.windowBody === null || this.summaryShape === null || this.summaryContainer === null)
+        if (this.owner === null || this.owner.windowRoot === null || this.owner.windowBody === null || this.summaryShape === null || this.summaryContainer === null || this.summarySection === null || this.summarySection.sectionContents === null)
             return;
+        let windowSize = Utils.GetVectorPropertyPX(this.owner.windowRoot, "--size");
+        let descriptionXOffset = Utils.GetPropertyPX(this.summaryContainer, "--element-offset-x");
+        let summaryContentsPosX = this.GetSectionContentsX();
         let branchToTitleMargin = Utils.GetFromRootPX("--branch-to-title-margin");
-        let maxParagraphWidth = this.owner.windowBody.clientWidth - this.summaryShape.GetSize().x - contentDistFromRightEdge - branchToTitleMargin;
-        Utils.SetProperty(this.summaryContainer, "--approprite-max-width", maxParagraphWidth.toString() + "px");
+        let rightSideGapSize = this.GetRightSideWindowGapSize();
+        let maxParagraphWidth = windowSize.x - descriptionXOffset - summaryContentsPosX - branchToTitleMargin - rightSideGapSize;
+        Utils.SetProperty(this.summaryContainer, "--appropriate-max-width", maxParagraphWidth.toString() + "px");
         let defaultLineHeight = Utils.GetFromRootPX("--default-summary-line-height");
         let summaryContainerChildren = this.summaryContainer.children;
         for (let i = 0; i < summaryContainerChildren.length - 1; i++) {

@@ -73,7 +73,6 @@
         <section title="Name(s)">
             <multiple>
                 <expression/>
-                <text>Variable <variable>index</variable></text>
             </multiple>
             <newbutton/>
         </section>
@@ -134,21 +133,21 @@
         </summary>
         <section title="Mandatory">
             <line>
-                <text>Variable: </text>
+                <text><italic>Variable</italic></text>
                 <expression inline="true"/>
             </line>
             <line>
-                <text>End: </text>
+                <text><italic>End</italic></text>
                 <expression inline="true"/>
             </line>
         </section>
         <section title="Optional">
             <line>
-                <text>Start: </text>
+                <text><italic>Start</italic></text>
                 <expression inline="true"/>
             </line>
             <line>
-                <text>Step size:</text>
+                <text><italic>Step Size</italic></text>
                 <expression inline="true"/>
             </line>
         </section>

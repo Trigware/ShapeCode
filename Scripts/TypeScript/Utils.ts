@@ -31,6 +31,7 @@ export class Vec2 {
     public AsRadians(): number { return Math.atan2(this.y, this.x) }
 
     public Equals(other: Vec2): boolean { return this.x === other.x && this.y === other.y; }
+    public NotEquals(other: Vec2): boolean { return !this.Equals(other); }
     public ToString(): string { return `(x: ${this.x}, y: ${this.y})`; }
     public Copy(): Vec2 {
         let copiedVector: Vec2 = Vec2.Zero();

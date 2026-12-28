@@ -37,15 +37,14 @@ export class TextField {
     updateCallbackId = null;
     startedHoldingScrollBar = false;
     isInlined = false;
-    constructor(fieldElementData, fieldParent, textFieldPosition, isFieldInlined) {
+    constructor(fieldElementData, fieldParent, isFieldInlined) {
         this.isInlined = isFieldInlined;
-        this.SetupFieldElements(fieldElementData, fieldParent, textFieldPosition);
+        this.SetupFieldElements(fieldElementData, fieldParent);
         this.SetupTextFieldEvents();
     }
-    SetupFieldElements(fieldElementData, fieldParent, textFieldPosition) {
+    SetupFieldElements(fieldElementData, fieldParent) {
         this.textFieldParent = Utils.CreateDiv("TextFieldContainer", fieldParent);
         this.textFieldParent.addEventListener("click", (event) => { event.preventDefault(); });
-        Utils.SetVectorPropertyPX(this.textFieldParent, "--additional-offset", textFieldPosition);
         this.SetFieldSize();
         this.customTextField = Utils.CreateDiv("CustomTextField", this.textFieldParent);
         this.hiddenTextField = Utils.CreateElement("textarea", "HiddenTextField", this.textFieldParent);
