@@ -3,7 +3,7 @@ import { ShapeContent, ShapeType, TextType } from "@RenderCore/RendererSharedTyp
 
 export enum WindowElementType {
     Unknown = -1,
-    Section, Expression, Multiple, Line, Variable, NewButton, DropDown, Note, Item, Datatype, Exclusive, Text
+    Section, Expression, Multiple, Line, Variable, NewButton, DropDown, Note, Item, Datatype, Exclusive, Text, RepeatButtons
 }
 
 export enum WindowElementAttribute {

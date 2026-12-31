@@ -61,10 +61,8 @@ export class TextField {
         let textFieldLineCount = this.isInlined ? 1 : textFieldDefaultLineCount;
         let textFieldMainHeight = textFieldLineCount * textFieldLineHeight;
         let textFieldActualHeight = textFieldMainHeight;
-        let fieldUsedInlinePadding = this.isInlined ? inlinedTextFieldPadding : 0;
-        Utils.SetPropertyPX(this.textFieldParent, "--inline-field-padding-y", fieldUsedInlinePadding);
         let textFieldPaddingSize = Utils.GetFromRootPX("--text-field-padding-y"), textFieldBorderSize = Utils.GetFromRootPX("--text-field-border-size");
-        textFieldActualHeight += textFieldPaddingSize + textFieldBorderSize + fieldUsedInlinePadding * 2;
+        textFieldActualHeight += textFieldPaddingSize * 2 + textFieldBorderSize * 2;
         let textOffsetForVerticalCenter = (textFieldActualHeight - textFieldMainHeight) / 2;
         textOffsetForVerticalCenter += textOffsetYCorrection;
         if (!this.isInlined)

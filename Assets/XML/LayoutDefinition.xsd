@@ -44,6 +44,7 @@
             <xs:element ref="expression"/>
             <xs:element name="multiple" type="SubSectionContainer"/>
             <xs:element name="newbutton" type="Empty"/>
+            <xs:element name="repeatbuttons" type="Empty"/>
             <xs:element name="line" type="SubSectionContainer"/>
             <xs:element name="text" type="FormattedTextType"/>
             <xs:element name="note" type="xs:string"/>

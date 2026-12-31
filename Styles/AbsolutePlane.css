@@ -10,6 +10,7 @@
     --window-title-default-y-offset: -1.85px;
     --window-header-padding: 3px;
     --window-buttons-container-padding: 6px;
+    --window-border-size: 2px;
 
     --window-border-radius: 8px;
     --window-title-offset: -3px;
@@ -29,6 +30,7 @@
     --summary-paragraph-left-padding: 15px;
     --default-summary-line-height: 15px;
     --branch-to-title-margin: 5px;
+    --gap-between-line-elements: 12px;
 }
 
 .AbsolutePlane {
@@ -49,8 +51,8 @@
         translateX(calc(var(--position-x) + var(--offset-x)))
         translateY(calc(var(--position-y) + var(--offset-y)));
     
-    width: calc(var(--size-x));
-    height: calc(var(--size-y));
+    width: var(--size-x);
+    height: var(--size-y);
 }
 
 .SelectionBox {
@@ -65,8 +67,8 @@
     --size-x: 550px; --size-y: 350px;
 
     background-color: var(--window-background-color);
+    border: var(--window-border-size) solid var(--window-outline-color);
     border-radius: var(--window-border-radius);
-    outline: 2px solid var(--window-outline-color);
 
     animation: WindowShowAnimation 0.25s ease-in-out forwards;
     filter: drop-shadow(4px 4px 5px #333333);
@@ -305,12 +307,21 @@
 }
 
 .ShapeDescriptionContainer > p {
-    --paragraph-y-offset: 0px;    
-    width: var(--approprite-max-width);
+    --paragraph-y-offset: 0px;
+    width: var(--appropriate-max-width);
     margin: 0 0 var(--paragraph-y-offset) 0;
 }
 
 .TextElementContainer {
     white-space: nowrap;
     font-size: 0.9rem;
+    width: min-content;
+    height: min-content;
+}
+
+.LineElementContainer {
+    display: flex;
+    flex-direction: row;
+    gap: 0 var(--gap-between-line-elements);
+    /*align-items: center;*/
 }

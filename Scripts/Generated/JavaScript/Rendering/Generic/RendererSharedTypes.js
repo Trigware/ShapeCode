@@ -142,4 +142,5 @@ export class ShapeContent {
         copiedContent.isIncomplete = this.isIncomplete;
         return copiedContent;
     }
+    IsEmpty() { return this.segments.length === 0; }
 }

@@ -15,6 +15,7 @@ export var WindowElementType;
     WindowElementType[WindowElementType["Datatype"] = 9] = "Datatype";
     WindowElementType[WindowElementType["Exclusive"] = 10] = "Exclusive";
     WindowElementType[WindowElementType["Text"] = 11] = "Text";
+    WindowElementType[WindowElementType["RepeatButtons"] = 12] = "RepeatButtons";
 })(WindowElementType || (WindowElementType = {}));
 export var WindowElementAttribute;
 (function (WindowElementAttribute) {

@@ -207,7 +207,7 @@ export class WindowInteractManager {
         Utils.SetVectorPropertyPX(this.owner.windowRoot, "--position", windowPos);
         let hasWindowSizeChanged = previousWindowSize.NotEquals(windowSize);
         if (hasWindowSizeChanged)
-            this.owner.generationManager.UpdateSectionSizes();
+            this.owner.generationManager.UpdateAllSectionSizes();
     }
     ResizeWindowInDir(direction, windowPos, windowSize) {
         if (this.owner === null || this.owner.windowRoot === null)

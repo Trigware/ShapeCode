@@ -518,11 +518,13 @@ export function GetProperty(element, propertyStr) {
     return propertyValue;
 }
 export function GetNumericProperty(element, propertyStr) { return Number(GetProperty(element, propertyStr)); }
-export function GetPropertyPX(element, propertyStr) {
+export function GetPropertyPX(element, propertyStr, fallback = 0) {
     if (element === null)
         return 0;
     let propertyValueStr = GetProperty(element, propertyStr);
-    return GetNumericPixels(propertyValueStr);
+    let propertyValueNum = GetNumericPixels(propertyValueStr);
+    let isValueInvalid = Number.isNaN(propertyValueNum);
+    return isValueInvalid ? fallback : propertyValueNum;
 }
 export function GetVectorPropertyPX(element, propertyStr) {
     return new Vec2(GetPropertyPX(element, propertyStr + "-x"), GetPropertyPX(element, propertyStr + "-y"));

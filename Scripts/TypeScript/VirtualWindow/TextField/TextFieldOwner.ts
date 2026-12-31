@@ -45,13 +45,13 @@ export class TextField {
     private startedHoldingScrollBar: boolean = false;
     public isInlined: boolean = false;
 
-    public constructor(fieldElementData: WindowElementData, fieldParent: HTMLDivElement, isFieldInlined: boolean) {
+    public constructor(fieldElementData: WindowElementData, fieldParent: HTMLElement, isFieldInlined: boolean) {
         this.isInlined = isFieldInlined;
         this.SetupFieldElements(fieldElementData, fieldParent);
         this.SetupTextFieldEvents();
     }
 
-    private SetupFieldElements(fieldElementData: WindowElementData, fieldParent: HTMLDivElement) {
+    private SetupFieldElements(fieldElementData: WindowElementData, fieldParent: HTMLElement) {
         this.textFieldParent = Utils.CreateDiv("TextFieldContainer", fieldParent);
         this.textFieldParent.addEventListener("click", (event: PointerEvent) => { event.preventDefault(); });
         this.SetFieldSize();
@@ -75,11 +75,9 @@ export class TextField {
         let textFieldMainHeight: number = textFieldLineCount * textFieldLineHeight;
         let textFieldActualHeight: number = textFieldMainHeight;
 
-        let fieldUsedInlinePadding: number = this.isInlined ? inlinedTextFieldPadding : 0;
-        Utils.SetPropertyPX(this.textFieldParent, "--inline-field-padding-y", fieldUsedInlinePadding);
         let textFieldPaddingSize: number = Utils.GetFromRootPX("--text-field-padding-y"),
             textFieldBorderSize: number = Utils.GetFromRootPX("--text-field-border-size");
-        textFieldActualHeight += textFieldPaddingSize + textFieldBorderSize + fieldUsedInlinePadding * 2;
+        textFieldActualHeight += textFieldPaddingSize * 2 + textFieldBorderSize * 2;
 
         let textOffsetForVerticalCenter: number = (textFieldActualHeight - textFieldMainHeight) / 2;
         textOffsetForVerticalCenter += textOffsetYCorrection;

@@ -1,10 +1,10 @@
 :root {
-    --text-field-padding-x: 4px; --text-field-padding-y: 2px;
+    --text-field-padding-x: 4px; --text-field-padding-y: 3px;
     --text-field-focus-transition-duration: 0.4s;
     --text-field-min-dist-from-edge: 15px;
     --text-field-line-height: 16px;
     --text-field-border-size: 1px;
-    --text-field-bottom-margin-size: 4px;
+    --text-field-bottom-margin-size: 8px;
 }
 
 .HiddenTextField {
@@ -14,7 +14,7 @@
     outline: 0; opacity: 0;
 
     border: var(--text-field-border-size) solid #222222;
-    padding: calc(var(--text-field-padding-y) + var(--inline-field-padding-y)) var(--text-field-padding-x);
+    padding: var(--text-field-padding-y) var(--text-field-padding-x);
 }
 
 .CustomTextField {
@@ -26,7 +26,7 @@
     color: #444444;
     
     border: var(--text-field-border-size) solid #555555;
-    padding: calc(var(--text-field-padding-y) + var(--inline-field-padding-y)) var(--text-field-padding-x);
+    padding: var(--text-field-padding-y) var(--text-field-padding-x);
     white-space: pre-wrap;
     
     overflow-wrap: break-word;
@@ -40,6 +40,7 @@
 }
 
 .TextFieldContainer {
+    width: calc(var(--field-size-x) + (var(--text-field-padding-x) + var(--text-field-border-size)) * 2);
     height: calc(var(--field-size-y) + (var(--text-field-padding-y) + var(--text-field-border-size)) * 2);
     margin-bottom: var(--text-field-bottom-margin-size);
 }

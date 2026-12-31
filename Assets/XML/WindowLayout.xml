@@ -8,7 +8,11 @@
             <italic>You can have <lightbold>multiple lines</lightbold> in a single output message, if you use \n in a string.</italic>
         </summary>
         <section title="Message">
-            <expression>(type in a message...)</expression>
+            <line>
+                <expression>Default</expression>
+                <expression>Default loooooooooooooong</expression>
+                
+            </line>
         </section>
     </edit>
     <edit name="Input">
@@ -21,8 +25,9 @@
         <section title="Input storage">
             <multiple>
                 <line>
+                    <repeatbuttons/>
                     <expression inline="true">(type in a variable...)</expression>
-                    <text>Input <variable>index</variable></text>
+                    <text><italic>Input <lightbold><variable>index</variable></lightbold></italic></text>
                 </line>
             </multiple>
             <newbutton/>

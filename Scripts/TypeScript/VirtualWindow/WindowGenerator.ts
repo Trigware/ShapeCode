@@ -21,6 +21,41 @@ class WindowSectionElements {
     public constructor(public sectionData: WindowElementData) {}
 }
 
+class LayoutElementInfo {
+    public constructor(public cssClass: string, public htmlElementType: Utils.ElementType = "div") {}
+    public static Default(): LayoutElementInfo { return new LayoutElementInfo("CLASS_PLACEHOLDER"); }
+}
+
+interface ILineSubElement { isLast: boolean; }
+
+class LineSubElement<T> implements ILineSubElement {
+    public constructor(public underlyingElement: T, public isLast: boolean) {}
+}
+
+class LineLayoutElement {
+    public subTextFields: LineSubElement<TextField>[] = [];
+    public subElements: LineSubElement<HTMLElement>[] = [];
+}
+
+class WindowLayoutElement {
+    public isRoot: boolean = false;
+    public lineLayoutElement: LineLayoutElement | null = null;
+    public isLine: boolean = false;
+    public isLast: boolean = false;
+    public constructor(public elementData: WindowElementData, public layoutParent: HTMLElement) {}
+}
+
+class LayoutElementGenerationResult {
+    public associatedTextField: TextField | null = null;
+    public constructor(public elementRoot: HTMLElement) {}
+}
+
+enum LineLayoutSubElementType { Unknown, Regular, TextField }
+
+const layoutElementClasses: Map<WindowElementType, LayoutElementInfo> = new Map([
+    [WindowElementType.Text, new LayoutElementInfo("TextElementContainer", "span")], [WindowElementType.Line, new LayoutElementInfo("LineElementContainer")],
+]);
+
 export class WindowGenerationManager {
     private owner: VirtualWindow | null = null;
     private summaryShape: RenderedShape | null = null;
@@ -28,6 +63,7 @@ export class WindowGenerationManager {
     private windowSections: WindowSectionElements[] = [];
     private summarySection: WindowSectionElements | null = null;
     public textFields: TextField[] = [];
+    private lineLayoutElementsArr: LineLayoutElement[] = [];
 
     public constructor(ownerRef: VirtualWindow) { this.owner = ownerRef; }
     
@@ -39,7 +75,7 @@ export class WindowGenerationManager {
         this.AddSummary();
 
         for (let sectionElement of this.owner.layoutData.sectionList) this.AddSection(sectionElement);
-        this.UpdateSectionSizes();
+        this.UpdateAllSectionSizes();
     }
 
     private AddSummary() {
@@ -75,48 +111,87 @@ export class WindowGenerationManager {
 
         let sectionClass: string = sectionData.isSummary ? "SummaryContents" : "SectionContents";
         resultSection.sectionContents = Utils.CreateDiv(sectionClass, resultSection.sectionRoot);
-        this.GenerateSectionContents(sectionData);
+        this.GenerateSectionContents(sectionData, resultSection.sectionContents);
         return resultSection;
     }
 
-    private GenerateSectionContents(sectionData: WindowElementData) {
+    private GenerateSectionContents(sectionData: WindowElementData, contentsParent: HTMLElement) {
         if (sectionData.subElements.length === 0) return;
 
-        let subElementStack: WindowElementData[] = [sectionData];
+        let rootLayoutElement: WindowLayoutElement = new WindowLayoutElement(sectionData, contentsParent);
+        rootLayoutElement.isRoot = true;
+        let layoutElementStack: WindowLayoutElement[] = [rootLayoutElement];
 
-        while (subElementStack.length > 0) {
-            let currentWindowElement: WindowElementData = subElementStack.pop()!;
-            let isElementSectionRoot: boolean = currentWindowElement === sectionData;
-            if (!isElementSectionRoot) this.GenerateContentsElement(currentWindowElement);
+        while (layoutElementStack.length > 0) {
+            let currentWindowElement: WindowLayoutElement = layoutElementStack.pop()!;
+            let elementGenerationResult: LayoutElementGenerationResult = new LayoutElementGenerationResult(contentsParent);
+            if (!currentWindowElement.isRoot) elementGenerationResult = this.GenerateContentsElement(currentWindowElement);
+            let layoutElementParent: HTMLElement = currentWindowElement.isRoot ? contentsParent : elementGenerationResult.elementRoot;
+            let currentElementType: WindowElementType = currentWindowElement.elementData.elementType;
 
-            if (currentWindowElement instanceof ShapeContent) continue;
-            for (let i: number = currentWindowElement.subElements.length - 1; i >= 0; i--) {
-                let currentSubElement: WindowElementData = currentWindowElement.subElements[i];
-                subElementStack.push(currentSubElement);
+            switch (currentElementType) {
+                case WindowElementType.Line:
+                    let lineLayoutElement: LineLayoutElement = new LineLayoutElement();
+                    currentWindowElement.lineLayoutElement = lineLayoutElement;
+                    this.lineLayoutElementsArr.push(lineLayoutElement);
+                    break;
+                case WindowElementType.Expression:
+                    if (currentWindowElement.lineLayoutElement === null || elementGenerationResult.associatedTextField === null) break;
+                    this.AddElementToLineLayout(currentWindowElement.lineLayoutElement, elementGenerationResult.associatedTextField, currentWindowElement.isLast);
+                    break;
+                default:
+                    if (currentWindowElement.lineLayoutElement === null) break;
+                    this.AddElementToLineLayout(currentWindowElement.lineLayoutElement, elementGenerationResult.elementRoot, currentWindowElement.isLast);
+                    break;
+            }
+
+            let subElementCount: number = currentWindowElement.elementData.subElements.length;
+            for (let i: number = subElementCount - 1; i >= 0; i--) {
+                let currentSubElementData: WindowElementData = currentWindowElement.elementData.subElements[i];
+                let currentLayoutSubElement: WindowLayoutElement = new WindowLayoutElement(currentSubElementData, layoutElementParent);
+                currentLayoutSubElement.isLast = i === subElementCount - 1;
+
+                currentLayoutSubElement.lineLayoutElement = currentWindowElement.lineLayoutElement;
+                layoutElementStack.push(currentLayoutSubElement);
             }
         }
     }
 
-    private GenerateContentsElement(elementData: WindowElementData) {
-        let latestSectionElements: WindowSectionElements = this.windowSections[this.windowSections.length - 1];
-        if (latestSectionElements.sectionContents === null) return;
+    private AddElementToLineLayout<T extends TextField | HTMLElement>(lineLayout: LineLayoutElement, subElementObject: T, isLast: boolean) {
+        let lineSubElement: LineSubElement<T> = new LineSubElement<T>(subElementObject, isLast);
 
-        switch (elementData.elementType) {
-            case WindowElementType.Expression: this.CreateTextField(elementData, latestSectionElements.sectionContents); break;
-            case WindowElementType.Text: this.CreateTextElement(elementData, latestSectionElements.sectionContents); break;
+        if (subElementObject instanceof TextField) { lineLayout.subTextFields.push(lineSubElement as LineSubElement<TextField>); return; }
+        if (subElementObject instanceof HTMLElement) { lineLayout.subElements.push(lineSubElement as LineSubElement<HTMLElement>); return; }
+    }
+
+    private GenerateContentsElement(layoutElement: WindowLayoutElement): LayoutElementGenerationResult {
+        switch (layoutElement.elementData.elementType) {
+            case WindowElementType.Expression: return this.CreateTextField(layoutElement);
+            default: return this.CreateGenericLayoutElement(layoutElement);
         }
     }
 
-    private CreateTextField(elementData: WindowElementData, textFieldParent: HTMLDivElement) {
-        let isFieldInlined: boolean = elementData.Get(WindowElementAttribute.Inline) === "true";
-        let textFieldElements: TextField = new TextField(elementData, textFieldParent, isFieldInlined);
-        this.textFields.push(textFieldElements);
-        textFieldElements.OnUpdate();
+    private CreateTextField(layoutElement: WindowLayoutElement): LayoutElementGenerationResult {
+        let isFieldInlined: boolean = layoutElement.elementData.Get(WindowElementAttribute.Inline) === "true";
+        let textField: TextField = new TextField(layoutElement.elementData, layoutElement.layoutParent, isFieldInlined);
+        this.textFields.push(textField);
+        textField.OnUpdate();
+
+        let generationResult: LayoutElementGenerationResult = new LayoutElementGenerationResult(textField.textFieldParent!);
+        generationResult.associatedTextField = textField;
+        return generationResult;
     }
 
-    private CreateTextElement(elementData: WindowElementData, textFieldParent: HTMLDivElement) {
-        let textElementContainer: HTMLSpanElement = Utils.CreateElement("span", "TextElementContainer", textFieldParent);
-        this.SetShapeContentsToElement(elementData.textContent, textElementContainer);
+    private CreateGenericLayoutElement(layoutElement: WindowLayoutElement): LayoutElementGenerationResult {
+        let genericElementInfo: LayoutElementInfo = layoutElementClasses.get(layoutElement.elementData.elementType) ?? LayoutElementInfo.Default();
+        let genericElementContainer: HTMLSpanElement = Utils.CreateElement(genericElementInfo.htmlElementType, genericElementInfo.cssClass, layoutElement.layoutParent);
+
+        let hasAnyFormattedContent: boolean = !layoutElement.elementData.textContent.IsEmpty();
+        if (hasAnyFormattedContent) this.SetShapeContentsToElement(layoutElement.elementData.textContent, genericElementContainer);
+        if (layoutElement.elementData.elementType === WindowElementType.Note) genericElementContainer.textContent = "";
+
+        let generationResult: LayoutElementGenerationResult = new LayoutElementGenerationResult(genericElementContainer);
+        return generationResult;
     }
 
     private GetSummaryContentElements(sectionContents: HTMLDivElement, offsetX: number): HTMLDivElement {
@@ -145,12 +220,19 @@ export class WindowGenerationManager {
 
             for (let i: number = appliedTypesCount - 1; i >= 0; i--) {
                 let appliedStyleType: TextType = currentSection.appliedTypes[i];
+                let isSectionVariable: boolean = appliedStyleType === TextType.Variable;
                 let stylingElementData: TextStylingElement = TextStylingElement.GetStylingElement(appliedStyleType);
-                let currentStylingElement: HTMLElement = Utils.CreateElement(stylingElementData.textType, stylingElementData.elementClass, currentLineRoot);
+
+                let currentStylingElement: HTMLElement = currentLineRoot;
+                if (!isSectionVariable) currentStylingElement = Utils.CreateElement(stylingElementData.textType, stylingElementData.elementClass, currentLineRoot);
 
                 currentLineRoot = currentStylingElement;
                 let isFirstStylingElement: boolean = i === 0;
-                if (isFirstStylingElement) currentStylingElement.textContent = currentSection.segmentContent;
+                if (!isFirstStylingElement) continue;
+                
+                let sectionContent: string = currentSection.segmentContent;
+                let contentDisplayed: string = isSectionVariable ? `{{${sectionContent} is undefined}}` : sectionContent;
+                currentStylingElement.textContent = contentDisplayed;
             }
         }
 
@@ -199,8 +281,9 @@ export class WindowGenerationManager {
         return minimumSummaryWidth;
     }
 
-    public UpdateSectionSizes() {
+    public UpdateAllSectionSizes() {
         this.UpdateParagraphSize();
+        this.UpdateLineElementPortions();
         this.UpdateTextFieldSizes();
         let sectionYPos: number = 0;
 
@@ -220,6 +303,62 @@ export class WindowGenerationManager {
             let contentsOffset: Utils.Vec2 = new Utils.Vec2(sectionContentsX, summaryContentsYOffset);
             Utils.SetVectorPropertyPX(currentSection.sectionContents, "--contents-pos", contentsOffset);
             sectionYPos += currentSectionHeight;
+        }
+    }
+
+    private UpdateLineElementPortions() {
+        if (this.owner === null) return;
+
+        let availableContentSpace: number = this.GetAvailableContentWidth();
+        let gapBetweenElementsSize: number = Utils.GetFromRootPX("--gap-between-line-elements"),
+            textFieldBorderSize: number = Utils.GetFromRootPX("--text-field-border-size"),
+            textFieldHorizontalPadding: number = Utils.GetFromRootPX("--text-field-padding-x"),
+            textFieldAdditionalWidth: number = (textFieldHorizontalPadding + textFieldBorderSize) * 2;
+
+        for (let lineLayout of this.lineLayoutElementsArr) {
+            let knownOccupiedSpace: number = 0;
+            let typeOfLastLineSubElement: LineLayoutSubElementType = this.GetTypeOfLastLineSubElement(lineLayout);
+
+            for (let currentElement of lineLayout.subElements) {
+                let elementWidth: number = Utils.GetElementSize(currentElement.underlyingElement).x;
+                if (!currentElement.isLast) elementWidth += gapBetweenElementsSize;
+                knownOccupiedSpace += elementWidth;
+            }
+
+            let textFieldCount: number = lineLayout.subTextFields.length;
+            let widthAvailableForTextFields: number = availableContentSpace - knownOccupiedSpace;
+            let isTextFieldLastElement: boolean = typeOfLastLineSubElement === LineLayoutSubElementType.TextField;
+            let textFieldWithGapCount: number = isTextFieldLastElement ? textFieldCount - 1 : textFieldCount;
+            widthAvailableForTextFields -= gapBetweenElementsSize * textFieldWithGapCount;
+
+            let textFieldWidth: number = widthAvailableForTextFields / textFieldCount - textFieldAdditionalWidth,
+                textFieldWidthPortion: number = textFieldWidth / availableContentSpace;
+            
+            for (let currentTextField of lineLayout.subTextFields) {
+                Utils.SetPropertyPX(currentTextField.underlyingElement.textFieldParent, "--width-portion", textFieldWidthPortion);
+            }
+        }
+    }
+
+    private GetTypeOfLastLineSubElement(lineLayout: LineLayoutElement): LineLayoutSubElementType {
+        let elementArrToLineSubElementTypeMap: [ILineSubElement[], LineLayoutSubElementType][] = [
+            [lineLayout.subTextFields, LineLayoutSubElementType.TextField], [lineLayout.subElements, LineLayoutSubElementType.Regular]
+        ];
+
+        for (let [currentSubElementArr, lineSubElementType] of elementArrToLineSubElementTypeMap) {
+            let hasLastElement: boolean = currentSubElementArr.some(element => element.isLast);
+            if (hasLastElement) return lineSubElementType;
+        }
+
+        return LineLayoutSubElementType.Unknown;
+    }
+
+    private UpdateTextFieldSizes() {
+        let availableContentWidth: number = this.GetAvailableContentWidth();
+        for (let currentTextField of this.textFields) {
+            let fieldWidthPortion: number = Utils.GetPropertyPX(currentTextField.textFieldParent, "--width-portion", 1);
+            let actualTextFieldWidth: number = availableContentWidth * fieldWidthPortion;
+            Utils.SetPropertyPX(currentTextField.textFieldParent, "--field-size-x", actualTextFieldWidth);
         }
     }
 
@@ -248,32 +387,22 @@ export class WindowGenerationManager {
         return branchLengthPixels + branchToTitleGapSize;
     }
 
-    private GetRightSideWindowGapSize(): number {
-        let branchLengthPixels: number = Utils.GetFromRootPX("--default-branch-length"),
-            branchToTitleGapSize: number = Utils.GetFromRootPX("--branch-to-title-margin"),
-            windowBodyPadding: number = Utils.GetFromRootPX("--window-body-padding"),
-            distFromLeftEdge: number = branchLengthPixels + branchToTitleGapSize + windowBodyPadding;
+    private GetWindowContentGapSize(): number {
+        let windowBodyPadding: number = Utils.GetFromRootPX("--window-body-padding"),
+            sectionBranchLength: number = Utils.GetFromRootPX("--default-branch-length"),
+            branchToTitleDist: number = Utils.GetFromRootPX("--branch-to-title-margin");
         
-        return distFromLeftEdge;
+        let contentGapSize: number = windowBodyPadding + sectionBranchLength + branchToTitleDist;
+        return contentGapSize;
     }
 
-    private UpdateTextFieldSizes() {
-        if (this.owner === null) return;
+    private GetAvailableContentWidth(): number {
+        if (this.owner === null) return 0;
 
-        let windowSize: Utils.Vec2 = Utils.GetVectorPropertyPX(this.owner.windowRoot, "--size");
-        let rightSideGapSize: number = this.GetRightSideWindowGapSize();
-        let fieldAdditionGapWidth: number = Utils.GetFromRootPX("--text-field-padding-x") + Utils.GetFromRootPX("--text-field-border-size"),
-            textFieldWidthOffset: number = rightSideGapSize * 2 + fieldAdditionGapWidth * 2;
-
-        for (let currentTextField of this.textFields) {
-            let textFieldWidth: number = windowSize.x - textFieldWidthOffset;
-            Utils.SetPropertyPX(currentTextField.textFieldParent, "--field-size-x", textFieldWidth);
-
-            currentTextField.SetCaretPositionPX();
-            currentTextField.lineSplitter.UpdateTextSplitByLines(currentTextField);
-            currentTextField.keyPressManager.UpdateCameraPos();
-            currentTextField.UpdateFieldContentElements();
-        }
+        let windowWidth: number = Utils.GetPropertyPX(this.owner.windowRoot, "--size-x");
+        let contentHorizontalGapSize: number = this.GetWindowContentGapSize();
+        let availableContentWidth: number = windowWidth - contentHorizontalGapSize * 2;
+        return availableContentWidth;
     }
 
     private UpdateParagraphSize() {
@@ -282,10 +411,9 @@ export class WindowGenerationManager {
         let windowSize: Utils.Vec2 = Utils.GetVectorPropertyPX(this.owner.windowRoot, "--size");
         let descriptionXOffset: number = Utils.GetPropertyPX(this.summaryContainer, "--element-offset-x");
         let summaryContentsPosX: number = this.GetSectionContentsX();
-        let branchToTitleMargin: number = Utils.GetFromRootPX("--branch-to-title-margin");
-        let rightSideGapSize: number = this.GetRightSideWindowGapSize();
         
-        let maxParagraphWidth: number = windowSize.x - descriptionXOffset - summaryContentsPosX - branchToTitleMargin - rightSideGapSize;
+        let windowBorderSize: number = Utils.GetFromRootPX("--window-border-size");
+        let maxParagraphWidth: number = windowSize.x - descriptionXOffset - summaryContentsPosX - windowBorderSize * 2 - this.GetWindowContentGapSize();
         Utils.SetProperty(this.summaryContainer, "--appropriate-max-width", maxParagraphWidth.toString() + "px");
 
         let defaultLineHeight: number = Utils.GetFromRootPX("--default-summary-line-height");

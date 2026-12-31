@@ -513,10 +513,13 @@ export function GetProperty(element: HTMLElement, propertyStr: string): string {
 
 export function GetNumericProperty(element: HTMLElement, propertyStr: string): number { return Number(GetProperty(element, propertyStr)); }
 
-export function GetPropertyPX(element: HTMLElement | null, propertyStr: string): number {
+export function GetPropertyPX(element: HTMLElement | null, propertyStr: string, fallback: number = 0): number {
     if (element === null) return 0;
+
     let propertyValueStr: string = GetProperty(element, propertyStr);
-    return GetNumericPixels(propertyValueStr);
+    let propertyValueNum: number = GetNumericPixels(propertyValueStr);
+    let isValueInvalid: boolean = Number.isNaN(propertyValueNum);
+    return isValueInvalid ? fallback : propertyValueNum;
 }
 
 export function GetVectorPropertyPX(element: HTMLElement | null, propertyStr: string): Vec2 {
